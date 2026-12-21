@@ -1,0 +1,5 @@
+node_modules/
+desktop/app/
+desktop/dist/
+desktop/installer/uninstall-files.nsh
+*.exe

@@ -1,0 +1,36 @@
+/* Muzyka by Paker — uzupełnienia wspólnego wyglądu (style.css) */
+.grid-sv { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 14px 16px; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); align-content: start; }
+.sv { display: flex; align-items: center; gap: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); padding: 12px; min-height: 92px; }
+.sv:hover { border-color: var(--acc); }
+.sv .go { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; border: 0; background: none; padding: 0; text-align: left; cursor: pointer; }
+.sv b { display: block; font-size: 16px; } .sv small { color: var(--tx2); }
+.sv .go > span:last-child { min-width: 0; }
+.note { grid-column: 1 / -1; color: var(--tx2); margin: 2px 2px 0; }
+.ic svg[fill="none"], .ctl svg[fill="none"] { fill: none; }
+.logo .ph svg { width: 45%; height: 45%; fill: currentColor; }
+.seek { display: flex; align-items: center; gap: 8px; color: var(--tx2); font-size: 12px; font-variant-numeric: tabular-nums; margin-top: 5px; }
+.seek input { flex: 1; min-width: 60px; accent-color: var(--acc); height: 16px; margin: 0; }
+#player .now { flex: 1.6; } #player .side { flex: 0 1 auto; }
+.st .tx { flex: 1; } .st .du { color: var(--tx2); font-size: 12px; font-variant-numeric: tabular-nums; }
+.eqz { display: flex; justify-content: space-between; gap: 4px; padding: 6px 18px 4px; }
+.eqz label { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 11px; color: var(--tx2); }
+.eqz input { writing-mode: vertical-lr; direction: rtl; width: 22px; height: 150px; accent-color: var(--acc); }
+.rowb { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 18px 18px; }
+.btn.off { background: var(--card2); color: var(--tx); }
+.btn { color: #110b04; }
+.fl { display: flex; align-items: center; gap: 8px; padding: 4px 12px 4px 18px; } .fl span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dtext { padding: 0 18px; color: var(--tx2); }
+html.mini header, html.mini #bar, html.mini #recent, html.mini #grid, html.mini .grid-sv, html.mini #paker-bar, html.mini #paker-ad, html.mini .hm { display: none !important; }
+html.mini #player { flex: 1; border: 0; min-height: 0; } html.mini body { padding: 0 !important; } html.mini #app { height: 100vh !important; }
+@media (max-width: 860px) { .vol { display: none; } }
+.grid-sv[hidden] { display: none; }
+.logo img { padding: 0; object-fit: cover; }
+#player .ic.on { color: var(--acc); }
+#player .ic.fav svg { fill: none; } #player .ic.fav.on svg { fill: var(--acc); }
+html.mini, html.mini body { overflow: hidden; height: 100%; }
+html.mini #app { position: fixed; inset: 0; height: auto !important; margin: 0; padding: 0; }
+html.mini #player { flex-wrap: nowrap; height: 100%; padding: 8px 12px; gap: 10px; }
+html.mini #player .now { flex: 1 1 0; } html.mini #player .side, html.mini #player .ctl { order: 0; gap: 2px; }
+html.mini #player .ic { width: 34px; height: 34px; } html.mini #player .ctl .main { width: 44px; height: 44px; }
+html.mini #player .logo.big { width: 60px; height: 60px; }
+#bar .search { flex: 0 1 320px; }
