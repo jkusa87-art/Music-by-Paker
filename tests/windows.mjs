@@ -23,7 +23,7 @@ await pg.click('[data-a=about]'); await w(300); info('zasobnik', await pg.locato
 await w(20000); const inf = await pg.evaluate(() => window.paker.info()); info('serwisy', inf.services); info('ikony', Object.keys(inf.icons));
 await pg.click('[data-k=svc]'); await w(1000); ok('dziewięć serwisów', await pg.locator('.sv').count() === 9);
 ok('ikony się wyświetlają', await pg.evaluate(() => [...document.querySelectorAll('.sv img')].every(i => i.complete && i.naturalWidth > 0)));
-await pg.screenshot({ path: 'shots/serwisy.png' }); await pg.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); await w(400); await pg.screenshot({ path: 'shots/serwisy-jasny.png' });
+await pg.evaluate(() => { document.documentElement.dataset.theme = 'dark'; }); await w(400); await pg.screenshot({ path: 'shots/serwisy.png' }); await pg.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); await w(400); await pg.screenshot({ path: 'shots/serwisy-jasny.png' });
  await pg.click('.go[data-id=ytmusic]'); await w(15000);
 const y = c.pages().find(x => x !== pg); ok('okno YouTube Music', !!y); if (y) { info('adres', y.url().split('?')[0]); await y.screenshot({ path: 'shots/ytmusic.png' }).catch(() => {}); info('Widevine', await y.evaluate(async () => { try { const a = await navigator.requestMediaKeySystemAccess('com.widevine.alpha', [{ initDataTypes: ['cenc'], audioCapabilities: [{ contentType: 'audio/mp4;codecs="mp4a.40.2"' }] }]); await a.createMediaKeys(); return 'dostępny'; } catch (e) { return e.name; } }).catch(e => e.message)); }
 await b.close().catch(() => {}); p.kill(); console.log(bad ? 'NIEUDANE: ' + bad : 'WSZYSTKO OK'); process.exit(bad ? 1 : 0);

@@ -42,3 +42,12 @@ html.mini #player .now { flex: 1 1 0; } html.mini #player .side, html.mini #play
 html.mini #player .ic { width: 34px; height: 34px; } html.mini #player .ctl .main { width: 44px; height: 44px; }
 html.mini #player .logo.big { width: 60px; height: 60px; }
 #bar .search { flex: 0 1 320px; }
+
+/* Kafelki serwisów i odtwarzacz: mniejsze przyciski pomocnicze, więcej miejsca na nazwę i pasek postępu. */
+.sv { gap: 4px; } .sv .ic { width: 36px; height: 36px; flex: none; } .sv .ic svg { width: 20px; height: 20px; }
+.sv b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .sv small { display: block; line-height: 1.3; }
+.sv .logo { box-shadow: 0 0 0 1px var(--line); }
+#player .now { min-width: 190px; } #player .side .ic, #player .ctl .ic { width: 42px; height: 42px; } #player .ic svg { width: 22px; height: 22px; }
+#player .ctl { gap: 4px; } #player .side { gap: 0; } #player .ctl .main { width: 56px; height: 56px; } #player .vol input { width: 100px; }
+html.mini #player .now { min-width: 0; } html.mini #player .side .ic, html.mini #player .ctl .ic { width: 34px; height: 34px; } html.mini #player .ctl .main { width: 44px; height: 44px; }
+@media (max-width: 600px) { #player .now { min-width: 0; } }

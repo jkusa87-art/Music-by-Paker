@@ -893,21 +893,6 @@
 "Sürüm {v}",
 "版本 {v}"
 ],
-"Nazwy serwisów są znakami towarowymi ich właścicieli.": [
-"Service names are trademarks of their owners.",
-"Die Namen der Dienste sind Marken ihrer Inhaber.",
-"Les noms des services sont des marques de leurs propriétaires.",
-"Los nombres de los servicios son marcas de sus propietarios.",
-"I nomi dei servizi sono marchi dei rispettivi proprietari.",
-"Os nomes dos serviços são marcas dos seus proprietários.",
-"Namen van diensten zijn handelsmerken van hun eigenaren.",
-"Názvy služeb jsou ochranné známky jejich vlastníků.",
-"Názvy služieb sú ochranné známky ich vlastníkov.",
-"Назви сервісів є торговельними марками їхніх власників.",
-"Названия сервисов являются товарными знаками их владельцев.",
-"Servis adları sahiplerinin ticari markalarıdır.",
-"服务名称是其所有者的商标。"
-],
 "Listy odtwarzania": [
 "Playlists",
 "Playlists",
@@ -1207,6 +1192,21 @@
 "Сохранено.",
 "Kaydedildi.",
 "已保存。"
+],
+"Nazwy i ikony serwisów są znakami towarowymi ich właścicieli.": [
+"Service names and icons are trademarks of their owners.",
+"Namen und Symbole der Dienste sind Marken ihrer Inhaber.",
+"Les noms et icônes des services sont des marques de leurs propriétaires.",
+"Los nombres e iconos de los servicios son marcas de sus propietarios.",
+"Nomi e icone dei servizi sono marchi dei rispettivi proprietari.",
+"Os nomes e ícones dos serviços são marcas dos seus proprietários.",
+"Namen en pictogrammen van diensten zijn handelsmerken van hun eigenaren.",
+"Názvy a ikony služeb jsou ochranné známky jejich vlastníků.",
+"Názvy a ikony služieb sú ochranné známky ich vlastníkov.",
+"Назви та іконки сервісів є торговельними марками їхніх власників.",
+"Названия и значки сервисов являются товарными знаками их владельцев.",
+"Servis adları ve simgeleri sahiplerinin ticari markalarıdır.",
+"服务名称和图标是其所有者的商标。"
 ]
 };
   function pick(saved, system) {
