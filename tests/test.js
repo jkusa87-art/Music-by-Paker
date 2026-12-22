@@ -5,6 +5,8 @@ assert(S.siteAllowed('https://accounts.spotify.com/login', 'spotify')); assert(S
 for (const u of ['http://open.spotify.com/', 'https://evilspotify.com/', 'https://spotify.com.evil.io/', 'https://a@spotify.com/', 'javascript:1', 'https://accounts.google.com.evil.io/']) assert(!S.siteAllowed(u, 'spotify'), u);
 assert(!S.siteAllowed('https://open.spotify.com/', 'constructor')); assert(!S.siteAllowed('https://tidal.com/', 'spotify'));
 assert.equal(L.range(null, 10), null); assert.deepEqual(L.range('bytes=2-', 10), { start: 2, end: 9 }); assert.deepEqual(L.range('bytes=-3', 10), { start: 7, end: 9 }); assert.deepEqual(L.range('bytes=0-99', 10), { start: 0, end: 9 }); assert.equal(L.range('bytes=10-', 10), false); assert.equal(L.range('x', 10), false);
+for (const u of ['https://accounts.google.pl/accounts/SetSID', 'https://accounts.google.co.uk/x']) assert(S.siteAllowed(u, 'ytmusic'), u);
+for (const u of ['https://accounts.google.evil.io/', 'https://accounts.google.pl.evil.io/', 'https://www.google.pl/']) assert(!S.siteAllowed(u, 'ytmusic'), u);
 (async () => {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'mu-')), m = path.join(d, 'm', 'Zażółć'); fs.mkdirSync(m, { recursive: true });
   const cover = path.join(__dirname, '..', 'art', 'icon.png');

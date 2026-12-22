@@ -50,6 +50,7 @@ jobs:
           git config --global url.https://github.com/.insteadOf ssh://git@github.com/
           (cd desktop && npm install --no-audit --no-fund && npx --no-install install-electron)
           node tests/test.js
+          xvfb-run -a desktop/node_modules/electron/dist/electron --no-sandbox tests/login.js
           (cd desktop && npm run dist)
           cp desktop/dist/Music-Linux.AppImage .
           mkdir m; i=0; for e in mp3 flac m4a ogg; do i=$((i+1)); ffmpeg -v error -f lavfi -i "sine=frequency=$((300*i)):duration=60" -metadata title="Test $e" m/$i.$e; done

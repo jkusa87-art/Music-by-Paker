@@ -11,6 +11,10 @@ const SERVICES = Object.freeze({
 // Strony logowania używane przez serwisy (dokładne hosty, bez poddomen).
 const LOGIN = new Set(['accounts.google.com', 'accounts.youtube.com', 'consent.youtube.com', 'consent.google.com', 'myaccount.google.com',
   'appleid.apple.com', 'idmsa.apple.com', 'account.apple.com', 'www.facebook.com', 'm.facebook.com']);
+// Po zalogowaniu Google odsyła jeszcze przez swoją stronę krajową, np. accounts.google.pl. Lista jest zamknięta, bez wzorców.
+for (const d of ('pl de fr es it nl be at ch pt se no dk fi ie cz sk hu ro bg gr hr si rs ba me mk al lt lv ee lu li is ad mt by md am ge az kz ' +
+  'co.uk ca cl cn co.jp co.kr co.in co.id co.il co.nz co.th co.za com.ar com.au com.br com.co com.cy com.eg com.gi com.hk com.mt com.mx com.my com.pe com.ph com.sa com.sg com.tr com.tw com.ua com.vn ae'
+).split(' ')) LOGIN.add('accounts.google.' + d);
 function httpsUrl(v) {
   if (typeof v !== 'string' || v.length > 16384) return null;
   try { const u = new URL(v); return u.protocol === 'https:' && u.hostname && !u.username && !u.password && !u.port ? u : null; } catch { return null; }

@@ -6,7 +6,7 @@ const { app, BrowserWindow, ipcMain, Menu, shell, session, protocol, dialog } = 
 const fs = require('fs'), path = require('path');
 const { Readable } = require('stream');
 const { spawn } = require('child_process');
-const S = require('./security'), L = require('./library');
+const S = require('./security'), L = require('./library'), { guard } = require('./guard');
 const ORIGIN = 'paker-app://app', APP_URL = ORIGIN + '/index.html', ROOT = path.join(__dirname, 'app');
 protocol.registerSchemesAsPrivileged([{ scheme: 'paker-app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }]);
 
@@ -75,18 +75,7 @@ function openBrowser(url) {
 }
 const PAUSE = "document.querySelectorAll('audio,video').forEach(m=>{try{m.pause()}catch{}})";
 function pauseSites(except) { for (const [id, w] of sites) if (id !== except && !w.isDestroyed()) for (const f of w.webContents.mainFrame.framesInSubtree) f.executeJavaScript(PAUSE).catch(() => {}); }
-function guard(wc, id) {
-  wc.setWindowOpenHandler(({ url }) => {
-    if (S.isLogin(url)) return { action: 'allow', overrideBrowserWindowOptions: { width: 560, height: 720, autoHideMenuBar: true, webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true } } };
-    if (S.siteAllowed(url, id)) wc.loadURL(url).catch(() => {});
-    else if (S.httpsUrl(url)) shell.openExternal(url).catch(() => {});
-    return { action: 'deny' };
-  });
-  const block = (e, u) => { if (!S.siteAllowed(u, id)) e.preventDefault(); };
-  wc.on('will-navigate', block);
-  wc.on('will-redirect', (e, u, _p, main) => { if (main) block(e, u); });
-  wc.on('did-create-window', w => guard(w.webContents, id));
-}
+const external = url => { shell.openExternal(url).catch(() => {}); };
 function openApp(id) {
   const old = sites.get(id);
   if (old && !old.isDestroyed()) { if (old.isMinimized()) old.restore(); old.show(); old.focus(); return; }
@@ -98,7 +87,7 @@ function openApp(id) {
   ses.setPermissionRequestHandler((wc, p, cb) => cb(ok(p)));
   ses.setPermissionCheckHandler((wc, p) => ok(p));
   w.webContents.setUserAgent(w.webContents.getUserAgent().replace(/\s?Electron\/\S+/, '').replace(/\s?music-by-paker\/\S+/i, ''));
-  guard(w.webContents, id);
+  guard(w.webContents, id, external);
   w.webContents.on('media-started-playing', () => { if (w.webContents.isCurrentlyAudible() || !w.webContents.isAudioMuted()) { send('pause'); pauseSites(id); } });
   w.webContents.on('before-input-event', (e, k) => {
     const nav = w.webContents.navigationHistory;
