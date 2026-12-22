@@ -9,3 +9,14 @@
 - Ikony serwisów program pobiera ze stron tych serwisów przy pierwszym uruchomieniu i odświeża co 30 dni. Serwis widzi wtedy zwykłe wejście na stronę (adres IP), bez Twojego konta i ciasteczek. Na Androidzie i w przeglądarce ikony wczytują się po otwarciu zakładki Serwisy; gdy strona serwisu nie odda ikony, pobiera ją usługa ikon Google.
 - Blokada reklam (program na komputer) pobiera listy filtrów z serwerów uBlock Origin, AdGuard i EasyList. Serwery te widzą zwykłe pobranie pliku (adres IP), bez informacji o tym, czego słuchasz. Blokadę można wyłączyć w ustawieniach programu.
 - Teksty utworów są czytane tylko z Twoich plików.
+
+# Privacy – All Your Music by Paker
+
+- No Paker account, analytics or tracking; nothing is sent to us.
+- Folders, tracks, covers, favourites and settings stay on your device. Music files are not uploaded or changed. Lyrics are read only from your files.
+- You sign in on the services’ own pages, under their privacy policies. The program does not read passwords. Cookies stay in a separate profile for each service, and you can delete them in the program.
+- Services opened in a browser use that browser’s data.
+- The bar with other Paker programs loads its list and pictures from pakersoft.com. The Widevine component is downloaded from Google.
+- Service icons are fetched from the services’ pages on first start and every 30 days, without your account or cookies; the service sees your IP address.
+
+Kontakt / Contact: pakersoft@gmail.com

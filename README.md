@@ -1,5 +1,7 @@
 # Cała Twoja Muzyka by Paker
 
+[English](README.en.md)
+
 **Twoja muzyka w jednym miejscu.** Windows, Linux, Android i przeglądarka: https://pakersoft.com/muzyka/. [Pobierz najnowsze wydanie](https://github.com/jkusa87-art/Music-by-Paker/releases/latest)
 
 - **Serwisy:** YouTube Music, Spotify, TIDAL, Deezer, SoundCloud, Apple Music, Amazon Music, Qobuz i Bandcamp na ich własnych stronach. Każde okno ma osobną, zapamiętaną sesję.
