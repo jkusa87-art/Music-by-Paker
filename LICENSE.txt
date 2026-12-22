@@ -1,15 +1,15 @@
-Muzyka by Paker – Copyright © 2026 PakerSoft – pakersoft.com
+Cała Twoja Muzyka by Paker – Copyright © 2026 PakerSoft (pakersoft.com)
 
-PL: Muzyka by Paker jest darmowym, wolnym oprogramowaniem na licencji GNU GPL v3 (pełny tekst poniżej).
+PL: Cała Twoja Muzyka by Paker jest darmowym, wolnym oprogramowaniem na licencji GNU GPL v3 (pełny tekst poniżej).
 Możesz go używać bezpłatnie w domu, w firmie, w szkole i w urzędzie. Program nie wyświetla reklam z zewnątrz i nie zbiera danych.
 Nazwa i logo programu nie są objęte licencją GPL – przeróbki muszą używać własnej nazwy.
-Program nie zawiera żadnych kanałów ani list. Używaj go tylko z listami, do których masz prawo.
-EN: Muzyka by Paker is free software licensed under the GNU GPL v3 (full text below).
+EN: All Your Music by Paker is free software licensed under the GNU GPL v3 (full text below).
 You may use it free of charge at home, at work, at school and in public offices.
 The program's name and logo are not covered by the GPL – modified versions must use a different name.
-The program contains no channels or playlists. Use it only with playlists you are entitled to.
-Kod źródłowy / Source code: https://pakersoft.com
-Biblioteki / Libraries: hls.js (Apache-2.0), mpegts.js (Apache-2.0), AndroidX Media3 / ExoPlayer (Apache-2.0), OkHttp (Apache-2.0), Electron (MIT).
+Kod źródłowy / Source code: https://github.com/jkusa87-art/Music-by-Paker
+Składniki obce / Third-party components: Electron for Content Security (MIT, castLabs), music-metadata (MIT). Składnik Widevine CDM należy do Google i jest pobierany osobno. Nazwy serwisów są znakami towarowymi ich właścicieli.
+
+------------------------------------------------------------
 
                     GNU GENERAL PUBLIC LICENSE
                        Version 3, 29 June 2007
