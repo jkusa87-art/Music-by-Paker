@@ -1,0 +1,75 @@
+name: Budowanie i wydanie
+on: { push: { branches: ['main', 'test-*', 'wydaj-v*'] }, pull_request: {}, workflow_dispatch: }
+permissions: { contents: read }
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: choco install ffmpeg nsis -y --no-progress
+      - run: |
+          git config --global url.https://github.com/.insteadOf ssh://git@github.com/
+          cd desktop; npm install --no-audit --no-fund; npx --no-install install-electron; cd ..
+          node tests/test.js
+          if ($LASTEXITCODE) { throw 'testy' }
+          cd desktop; npm run dist:win; if ($LASTEXITCODE) { throw 'build' }
+          node installer/generate-uninstall.js
+      - name: Instalator
+        run: |
+          cd desktop\installer; & "C:\Program Files (x86)\NSIS\makensis.exe" /V2 "/DVERSION=$((Get-Content ..\package.json -Raw | ConvertFrom-Json).version)" /DSRCDIR=..\dist\win-unpacked music.nsi; if ($LASTEXITCODE) { throw 'nsis' }
+          Move-Item Music-Setup-*.exe ..\..\Music-Windows.exe; Start-Process ..\..\Music-Windows.exe /S -Wait
+          if (-not (Test-Path 'C:\Program Files\Music by Paker\Music by Paker.exe')) { throw 'brak programu po instalacji' }
+          (Get-ItemProperty 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\PakerMusic').Publisher
+      - name: Uruchomienie
+        run: |
+          mkdir m | Out-Null; $i=0; foreach ($e in 'mp3','flac','m4a','ogg') { $i++; ffmpeg -v error -f lavfi -i "sine=frequency=$(300*$i):duration=60" -metadata title="Test $e" "m/$i.$e" }
+          npm install --no-save playwright-core@1.56 --no-audit --no-fund
+          node tests/windows.mjs 'C:\Program Files\Music by Paker\Music by Paker.exe' m
+          if ($LASTEXITCODE) { throw 'test programu' }
+      - name: Odinstalowanie
+        if: always()
+        run: |
+          Start-Sleep 3; Start-Process 'C:\Program Files\Music by Paker\Odinstaluj.exe' /S -Wait; Start-Sleep 12
+          if (Test-Path 'C:\Program Files\Music by Paker\Music by Paker.exe') { throw 'program został po odinstalowaniu' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: muzyka-windows, path: "Music-Windows.exe\nshots/*.png", if-no-files-found: error }
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: |
+          set -euo pipefail
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg xvfb
+          git config --global url.https://github.com/.insteadOf ssh://git@github.com/
+          (cd desktop && npm install --no-audit --no-fund && npx --no-install install-electron)
+          node tests/test.js
+          (cd desktop && npm run dist)
+          cp desktop/dist/Music-Linux.AppImage .
+          mkdir m; i=0; for e in mp3 flac m4a ogg; do i=$((i+1)); ffmpeg -v error -f lavfi -i "sine=frequency=$((300*i)):duration=60" -metadata title="Test $e" m/$i.$e; done
+          npm install --no-save playwright-core@1.56 --no-audit --no-fund
+          xvfb-run -a node tests/windows.mjs "$PWD/desktop/dist/linux-unpacked/Music by Paker" m
+      - uses: actions/upload-artifact@v4
+        with: { name: muzyka-linux, path: Music-Linux.AppImage, if-no-files-found: error }
+  publish:
+    needs: [windows, linux]
+    if: startsWith(github.ref, 'refs/heads/wydaj-v') && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    env: { GH_TOKEN: '${{ github.token }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { merge-multiple: true }
+      - run: |
+          set -euo pipefail
+          v=$(node -p "require('./desktop/package.json').version"); [[ "$GITHUB_REF_NAME" == "wydaj-v$v" ]]
+          if gh release view "v$v" >/dev/null 2>&1; then echo "v$v już istnieje"; exit 1; fi
+          sha256sum Music-Windows.exe Music-Linux.AppImage > SHA256SUMS.txt
+          gh release create "v$v" Music-Windows.exe Music-Linux.AppImage SHA256SUMS.txt --target "$GITHUB_SHA" --title "Muzyka by Paker $v" --notes-file RELEASE.md

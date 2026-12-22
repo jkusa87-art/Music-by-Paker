@@ -1,6 +1,6 @@
 # Muzyka by Paker
 
-**Twoja muzyka w jednym miejscu.** Prototyp 0.1.0 na Windows (kod działa też na Linuksie).
+**Twoja muzyka w jednym miejscu.** Windows i Linux. [Pobierz najnowsze wydanie](https://github.com/jkusa87-art/Music-by-Paker/releases/latest)
 
 - **Serwisy:** YouTube Music, Spotify, TIDAL, Deezer, SoundCloud i Apple Music na ich własnych stronach. Każde okno ma osobną, zapamiętaną sesję.
 - **Własne pliki:** MP3, FLAC, M4A, AAC, OGG, Opus, WAV; tagi, okładki, albumy, wykonawcy, ulubione, korektor, timer snu, miniodtwarzacz, klawisze multimedialne.
