@@ -3,7 +3,7 @@
 set -euo pipefail
 pkg=io.github.jkusa87art.music
 adb install -r Music-Android.apk
-i=0; for n in Pierwszy Drugi; do i=$((i+1)); ffmpeg -v error -y -f lavfi -i "sine=frequency=$((300*i)):duration=$((i*25))" -metadata title="$n utwor" -metadata artist="Wykonawca $i" -metadata album="Album" "/tmp/$n.mp3"; done
+i=0; for n in Pierwszy Drugi; do i=$((i+1)); ffmpeg -v error -y -f lavfi -i "sine=frequency=$((300*i)):duration=120" -metadata title="$n utwor" -metadata artist="Wykonawca $i" -metadata album="Album" "/tmp/$n.mp3"; done
 adb shell mkdir -p /sdcard/Music; adb push /tmp/Pierwszy.mp3 /tmp/Drugi.mp3 /sdcard/Music/ >/dev/null
 for n in 1 2 3 4 5 6; do adb shell content call --uri content://media/ --method scan_volume --arg external_primary >/dev/null || true; sleep 3; adb shell content query --uri content://media/external/audio/media --projection title:is_music > /tmp/q.txt || true; [[ $(grep -c utwor /tmp/q.txt) == 2 ]] && break; done
 cat /tmp/q.txt
@@ -23,15 +23,15 @@ look() { adb exec-out screencap -p > /tmp/s.png || true; ffmpeg -v error -y -i /
 adb logcat -c
 adb shell am start -W -n "$pkg/.MainActivity" | grep -q 'Status: ok'
 tap '^Songs'; tap '^Allow\|'; sleep 2; tap '(?i)^(allow|while using the app)\|'
-for n in $(seq 1 10); do dump; spot '^Pierwszy utwor' >/dev/null && break; sleep 2; done; sleep 3 # lista ustawia się na nowo po zgodzie
-look lista; tap '^Pierwszy utwor'; sleep 3; look po_dotknieciu
+for n in $(seq 1 10); do dump; spot '^Drugi utwor' >/dev/null && break; sleep 2; done; sleep 3 # lista ustawia się na nowo po zgodzie
+look lista; tap '^Drugi utwor'; sleep 3; look po_dotknieciu
 log() { adb logcat -d -s PakerMusic:V > /tmp/m.log; }
 for n in $(seq 1 15); do sleep 2; log; grep -q 'Playing m' /tmp/m.log && break; done; cat /tmp/m.log; grep -q 'Playing m' /tmp/m.log || { why; exit 1; }
 adb shell input keyevent HOME; sleep 2
 adb shell dumpsys activity services "$pkg" > /tmp/s.txt; grep -q 'isForeground=true' /tmp/s.txt || { cat /tmp/s.txt; echo 'Usługa nie działa na pierwszym planie'; exit 1; }
 adb shell dumpsys media_session | grep -A12 "$pkg" | grep -E 'state=|description=' | head -4
 first=$(grep -o 'Playing m[0-9]*' /tmp/m.log | tail -1); adb shell input keyevent KEYCODE_MEDIA_NEXT
-for n in $(seq 1 10); do sleep 2; adb shell dumpsys media_session > /tmp/ms.txt; grep -q 'description=Drugi utwor' /tmp/ms.txt && break; done; grep 'description=' /tmp/ms.txt | head; grep -Eq 'description=(Drugi|Pierwszy) utwor' /tmp/ms.txt || exit 1
+for n in $(seq 1 10); do sleep 2; adb shell dumpsys media_session > /tmp/ms.txt; grep -q 'description=Pierwszy utwor' /tmp/ms.txt && break; done; grep 'description=' /tmp/ms.txt | head; grep -q 'description=Pierwszy utwor' /tmp/ms.txt || { echo 'Nie przeszło do następnego utworu'; exit 1; }
 adb shell dumpsys media_session | grep -A14 "$pkg" | grep -Eq 'state=(PlaybackState \{state=)?(PLAYING|3)' || { grep -A14 "$pkg" /tmp/ms.txt; echo 'Nie gra w tle'; exit 1; }
 adb shell am start -W -n "$pkg/.MainActivity" >/dev/null; sleep 4; dump; spot '(Drugi|Pierwszy) utwor' >/dev/null
 adb logcat -d -b crash > /tmp/c.log; if grep -Fq "Process: $pkg" /tmp/c.log; then cat /tmp/c.log; exit 1; fi
