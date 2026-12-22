@@ -74,5 +74,6 @@ jobs:
           set -euo pipefail
           v=$(node -p "require('./desktop/package.json').version"); [[ "$GITHUB_REF_NAME" == "wydaj-v$v" ]]
           if gh release view "v$v" >/dev/null 2>&1; then echo "v$v już istnieje"; exit 1; fi
-          sha256sum Music-Windows.exe Music-Linux.AppImage > SHA256SUMS.txt
-          gh release create "v$v" Music-Windows.exe Music-Linux.AppImage SHA256SUMS.txt --target "$GITHUB_SHA" --title "Muzyka by Paker $v" --notes-file RELEASE.md
+          zip -j -9 Music-Windows.zip Music-Windows.exe
+          sha256sum Music-Windows.exe Music-Windows.zip Music-Linux.AppImage > SHA256SUMS.txt
+          gh release create "v$v" Music-Windows.exe Music-Windows.zip Music-Linux.AppImage SHA256SUMS.txt --target "$GITHUB_SHA" --title "Muzyka by Paker $v" --notes-file RELEASE.md
