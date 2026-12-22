@@ -1,4 +1,4 @@
-/* Muzyka by Paker — interfejs (okno główne): serwisy oraz odtwarzacz własnych plików. */
+/* Cała Twoja Muzyka by Paker — interfejs (okno główne): serwisy oraz odtwarzacz własnych plików. */
 (function () {
   'use strict';
   const P = window.paker, I18 = window.PakerI18n, $ = (s, r) => (r || document).querySelector(s);
@@ -28,11 +28,14 @@
   let queue = [], pos = -1, order = [], shuffle = store.get('shuffle', false), repeat = store.get('repeat', 0), sleepAt = 0, sleepT = null, fails = 0;
 
   /* ---------- dźwięk i korektor ---------- */
-  const au = new Audio(); au.preload = 'auto'; au.volume = store.get('vol', 0.8);
+  // Na Androidzie gra systemowy odtwarzacz (P.remote), żeby muzyka nie milkła po wyjściu z programu.
+  const R = P.remote || null, coverUrl = c => (P.coverUrl ? P.coverUrl(c) : 'cover/' + c), trackUrl = id => (P.trackUrl ? P.trackUrl(id) : 'track/' + id);
+  const au = P.audio || new Audio(); au.preload = 'auto'; au.volume = store.get('vol', 0.8);
   const F = [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
   const PRE = [[T('Płaski'), [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], [T('Więcej basu'), [6, 5, 4, 2, 0, 0, 0, 0, 0, 0]], [T('Wokal'), [-2, -2, -1, 1, 3, 4, 3, 1, 0, -1]], [T('Więcej góry'), [0, 0, 0, 0, 0, 1, 2, 4, 5, 6]]];
   let gains = store.get('eq', PRE[0][1]).slice(), ctx = null, bands = [], pre = null;
   function audioOn() {
+    if (R) return;
     if (!ctx) {
       ctx = new AudioContext(); const src = ctx.createMediaElementSource(au); pre = ctx.createGain(); src.connect(pre); let n = pre;
       bands = F.map((f, i) => { const b = ctx.createBiquadFilter(); b.type = i === 0 ? 'lowshelf' : i === 9 ? 'highshelf' : 'peaking'; b.frequency.value = f; b.Q.value = 1.4; n.connect(b); n = b; return b; });
@@ -41,7 +44,7 @@
     if (ctx.state === 'suspended') ctx.resume();
   }
   // Wzmocnienie pasm obniża całość o tyle samo, żeby dźwięk nie był przesterowany.
-  function eqApply() { if (!ctx) return; bands.forEach((b, i) => { b.gain.value = gains[i]; }); const t = cur(); pre.gain.value = Math.pow(10, ((level && t && t.gain || 0) - Math.max(0, ...gains)) / 20); }
+  function eqApply() { if (R) { R.eq(gains); return; } if (!ctx) return; bands.forEach((b, i) => { b.gain.value = gains[i]; }); const t = cur(); pre.gain.value = Math.pow(10, ((level && t && t.gain || 0) - Math.max(0, ...gains)) / 20); }
 
   /* ---------- odtwarzanie ---------- */
   const cur = () => byId.get(queue[order[pos]]);
@@ -51,9 +54,19 @@
     pos = first >= 0 ? order.indexOf(first) : 0;
   }
   function playList(ids, i) { queue = ids; mix(i); fails = 0; start(); }
-  function start() {
+  const sendQueue = () => R.play(order.map(i => queue[i]), pos, repeat);
+  async function start() {
     const t = cur(); if (!t) return;
-    audioOn(); eqApply(); P.playing(); au.src = 'track/' + t.id; au.play().catch(() => {});
+    if (R) sendQueue();
+    else {
+      audioOn(); // przed czekaniem, bo przeglądarka wymaga kliknięcia
+      if (P.prepare && !await P.prepare(t.id)) { toast(T('Nie udało się odtworzyć pliku.')); return; }
+      if (cur() !== t) return;
+      eqApply(); P.playing(); au.src = trackUrl(t.id); au.play().catch(() => {});
+    }
+    started(t);
+  }
+  function started(t) {
     recent = [t.id, ...recent.filter(x => x !== t.id)].slice(0, 12); store.set('recent', recent);
     meta(t);
     player(); recentBar(); marks(); if (lyr) lyrDlg();
@@ -61,10 +74,10 @@
   // Nakładka multimediów systemu przyjmuje okładkę tylko jako blob:
   let artUrl = '';
   async function meta(t) {
-    if (!('mediaSession' in navigator)) return;
+    if (R || !('mediaSession' in navigator)) return;
     const set = art => { navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: t.artist, album: t.album, artwork: art ? [{ src: art }] : [] }); };
     set(''); if (!t.cover) return;
-    try { const u = URL.createObjectURL(await (await fetch('cover/' + t.cover)).blob()); if (cur() !== t) { URL.revokeObjectURL(u); return; } if (artUrl) URL.revokeObjectURL(artUrl); artUrl = u; set(u); } catch { /* bez okładki */ }
+    try { const u = URL.createObjectURL(await (await fetch(coverUrl(t.cover))).blob()); if (cur() !== t) { URL.revokeObjectURL(u); return; } if (artUrl) URL.revokeObjectURL(artUrl); artUrl = u; set(u); } catch { /* bez okładki */ }
   }
   function step(d, auto) {
     if (!queue.length) return;
@@ -80,9 +93,10 @@
   au.addEventListener('ended', () => step(1, true));
   au.addEventListener('error', () => { if (!cur()) return; toast(T('Nie udało się odtworzyć pliku.')); if (++fails < Math.min(5, queue.length)) setTimeout(() => step(1), 900); });
   au.addEventListener('timeupdate', () => { seekUi(); lyrMark(); }); au.addEventListener('durationchange', seekUi);
-  if ('mediaSession' in navigator) for (const [k, f] of [['play', toggle], ['pause', toggle], ['previoustrack', () => step(-1)], ['nexttrack', () => step(1)], ['seekto', e => { au.currentTime = e.seekTime; }]]) try { navigator.mediaSession.setActionHandler(k, f); } catch { /* nieobsługiwane */ }
+  if (!R && 'mediaSession' in navigator) for (const [k, f] of [['play', toggle], ['pause', toggle], ['previoustrack', () => step(-1)], ['nexttrack', () => step(1)], ['seekto', e => { au.currentTime = e.seekTime; }]]) try { navigator.mediaSession.setActionHandler(k, f); } catch { /* nieobsługiwane */ }
   function sleep(min) {
     clearTimeout(sleepT); sleepAt = min ? Date.now() + min * 60000 : 0;
+    if (R) R.sleep(min);
     if (min) sleepT = setTimeout(() => { sleepAt = 0; au.pause(); P.playing(); player(); }, min * 60000);
     player();
   }
@@ -90,7 +104,7 @@
   /* ---------- widoki ---------- */
   const time = s => { s = Math.floor(s || 0); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, z = String(s % 60).padStart(2, '0'); return h ? h + ':' + String(m).padStart(2, '0') + ':' + z : m + ':' + z; };
   const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
-  const cover = (t, cls) => `<span class="logo ${cls || ''} ${t && t.cover ? 'img' : ''}"><span class="ph" style="--h:${hue(t ? t.album || t.artist || t.title : '')}">${IC.note}</span>${t && t.cover ? `<img alt="" src="cover/${t.cover}">` : ''}</span>`;
+  const cover = (t, cls) => `<span class="logo ${cls || ''} ${t && t.cover ? 'img' : ''}"><span class="ph" style="--h:${hue(t ? t.album || t.artist || t.title : '')}">${IC.note}</span>${t && t.cover ? `<img alt="" src="${coverUrl(t.cover)}">` : ''}</span>`;
   const col = new Intl.Collator(lang, { sensitivity: 'base', numeric: true }), norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/gi, 'l').toLowerCase();
   const albumKey = t => (t.aartist || '') + '\u0001' + t.album;
   function tracks() {
@@ -111,20 +125,20 @@
   }
   function frame() {
     const TB = [['svc', T('Serwisy'), 'svc'], ['trk', T('Utwory'), 'note'], ['alb', T('Albumy'), 'disc'], ['art', T('Wykonawcy'), 'who'], ['lst', T('Listy odtwarzania'), 'list'], ['fav', T('Ulubione'), 'heart']];
-    $('#app').innerHTML = `<header><button type="button" class="brand" data-a="about" title="${esc(T('O programie'))}"><img src="icon.png" alt=""><span>${esc(NAME)}</span></button><nav id="tabs">${TB.map(([k, n, i]) => `<button type="button" class="tab" data-a="tab" data-k="${k}">${IC[i]}<span>${esc(n)}</span></button>`).join('')}</nav></header>
+    $('#app').innerHTML = `<header><button type="button" class="brand" data-a="about" title="${esc(T('O programie'))}"><img src="icon.png" alt=""><span>${esc(NAME.replace(/ by Paker$/, ''))}<i> by Paker</i></span></button><nav id="tabs">${TB.map(([k, n, i]) => `<button type="button" class="tab" data-a="tab" data-k="${k}">${IC[i]}<span>${esc(n)}</span></button>`).join('')}</nav></header>
       <div id="bar"></div><div id="recent" hidden></div><div id="grid"></div><div id="svg" class="grid-sv" hidden></div><div id="player"></div>`;
   }
   function bar(count, pages) {
     const n = tab === 'svc' ? '' : `<label class="search">${IC.find}<input id="q" type="search" placeholder="${esc(T('Szukaj w moich plikach…'))}" value="${esc(q)}"></label>`;
     const f = document.activeElement && document.activeElement.id === 'q', at = f ? $('#q').selectionStart : 0;
     $('#bar').innerHTML = `<div id="crumbs">${sub ? btn('back', 'left', T('Wróć')) : ''}<b>${esc(sub ? sub.name : { svc: T('Serwisy'), trk: T('Utwory'), alb: T('Albumy'), art: T('Wykonawcy'), lst: T('Listy odtwarzania'), fav: T('Ulubione') }[tab])}</b><small id="cnt">${lib.scanning && tab !== 'svc' ? esc(T('Skanowanie…')) : count === null ? '' : count}</small></div>${n}
-      ${tab !== 'lst' ? '' : sub ? btn('exp', 'exp', T('Eksportuj listę (M3U)')) + btn('dell', 'trash', T('Usuń listę')) : btn('newl', 'plus', T('Nowa lista')) + btn('imp', 'imp', T('Importuj listę (M3U)'))}${tab === 'svc' ? '' : btn('folders', 'folder', T('Foldery z muzyką'))}${pages > 1 ? `<div id="pager"><button type="button" data-a="pg" data-d="-1" ${page ? '' : 'disabled'} aria-label="${esc(T('Poprzednia strona'))}">${IC.left}</button><span>${page + 1} / ${pages}</span><button type="button" data-a="pg" data-d="1" ${page < pages - 1 ? '' : 'disabled'} aria-label="${esc(T('Następna strona'))}">${IC.right}</button></div>` : ''}`;
+      ${tab !== 'lst' ? '' : sub ? btn('exp', 'exp', T('Eksportuj listę (M3U)')) + btn('dell', 'trash', T('Usuń listę')) : btn('newl', 'plus', T('Nowa lista')) + btn('imp', 'imp', T('Importuj listę (M3U)'))}${tab === 'svc' ? '' : P.kind === 'android' ? btn('scan', 'rep', T('Odśwież bibliotekę')) : btn('folders', 'folder', T('Foldery z muzyką'))}${pages > 1 ? `<div id="pager"><button type="button" data-a="pg" data-d="-1" ${page ? '' : 'disabled'} aria-label="${esc(T('Poprzednia strona'))}">${IC.left}</button><span>${page + 1} / ${pages}</span><button type="button" data-a="pg" data-d="1" ${page < pages - 1 ? '' : 'disabled'} aria-label="${esc(T('Następna strona'))}">${IC.right}</button></div>` : ''}`;
     if (f && $('#q')) { $('#q').focus(); $('#q').setSelectionRange(at, at); }
   }
   function services() {
     $('#svg').innerHTML = SV.map(([id, n, a, h]) => {
-      const inApp = info.services[id] === 'app', ico = info.icons[id];
-      return `<div class="sv"><button type="button" class="go" data-a="svc" data-id="${id}"><span class="logo ${ico ? 'img' : ''}"><span class="ph" style="--h:${h}">${a}</span>${ico ? `<img alt="" src="icon/${id}?v=${ico}">` : ''}</span><span><b>${n}</b><small>${esc(inApp ? T('Otwiera się w oknie programu') : T('Otwiera się w oknie przeglądarki'))}</small></span></button>${btn('alt', inApp ? 'out' : 'win', inApp ? T('Otwórz w przeglądarce') : T('Otwórz w oknie programu'), '', `data-id="${id}" data-h="${inApp ? 'browser' : 'app'}"`)}${btn('wipe', 'trash', T('Usuń dane logowania'), '', `data-id="${id}"`)}</div>`;
+      const inApp = info.services[id] === 'app', ico = P.icon ? P.icon(id) : info.icons[id] && `icon/${id}?v=${info.icons[id]}`;
+      return `<div class="sv"><button type="button" class="go" data-a="svc" data-id="${id}"><span class="logo ${ico ? 'img' : ''}"><span class="ph" style="--h:${h}">${a}</span>${ico ? `<img alt="" src="${ico}">` : ''}</span><span><b>${n}</b><small>${esc(P.kind === 'web' ? T('Otwiera się w nowej karcie') : P.kind === 'android' ? T('Otwiera się w aplikacji serwisu albo w przeglądarce') : inApp ? T('Otwiera się w oknie programu') : T('Otwiera się w oknie przeglądarki'))}</small></span></button>${P.kind ? '' : btn('alt', inApp ? 'out' : 'win', inApp ? T('Otwórz w przeglądarce') : T('Otwórz w oknie programu'), '', `data-id="${id}" data-h="${inApp ? 'browser' : 'app'}"`) + btn('wipe', 'trash', T('Usuń dane logowania'), '', `data-id="${id}"`)}</div>`;
     }).join('') + `<p class="note">${esc(T('Logujesz się na stronie serwisu. Program nie odczytuje hasła.'))}</p>`;
   }
   function render() {
@@ -142,8 +156,8 @@
       return;
     }
     if (!all.length) {
-      const none = !lib.tracks.length;
-      g.innerHTML = `<div class="empty"><img class="anim big" src="icon-anim.webp" alt=""><p>${esc(lib.scanning ? T('Skanowanie…') : none ? T('Dodaj folder z muzyką, a program ułoży utwory, albumy i wykonawców.') : tab === 'fav' && !q ? T('Nie ma tu jeszcze ulubionych. Kliknij serce przy utworze.') : T('Nic nie znaleziono.'))}</p>${none && !lib.scanning ? `<button type="button" class="btn" data-a="add">${esc(T('Dodaj folder'))}</button>` : ''}</div>`;
+      const none = !lib.tracks.length, web = P.kind === 'web', and = P.kind === 'android', ask = and && !lib.perm;
+      g.innerHTML = `<div class="empty"><img class="anim big" src="icon-anim.webp" alt=""><p>${esc(lib.scanning ? T('Skanowanie…') : none ? (ask ? T('Zezwól na dostęp do muzyki, aby zobaczyć utwory z telefonu.') : and ? T('Nie znaleziono muzyki w pamięci telefonu.') : T('Dodaj folder z muzyką, a program ułoży utwory, albumy i wykonawców.') + (web ? ' ' + T('Pliki zostają na tym urządzeniu i nigdzie nie są wysyłane.') : '')) : tab === 'fav' && !q ? T('Nie ma tu jeszcze ulubionych. Kliknij serce przy utworze.') : T('Nic nie znaleziono.'))}</p>${none && !lib.scanning ? `<span class="rowb">${and && !ask ? `<button type="button" class="btn" data-a="scan">${esc(T('Odśwież bibliotekę'))}</button>` : web && !P.canFolder ? '' : `<button type="button" class="btn" data-a="add">${esc(ask ? T('Zezwól') : T('Dodaj folder'))}</button>`}${web ? `<button type="button" class="btn" data-a="files">${esc(T('Dodaj pliki'))}</button>` : ''}</span>` : ''}</div>`;
       return;
     }
     g.innerHTML = isG ? part.map((x, i) => `<div class="st" tabindex="0" role="button" data-a="grp" data-i="${page * per + i}">${cover(x.t)}<span class="tx"><b>${esc(x.name)}</b><small>${esc(x.small)}</small></span></div>`).join('')
@@ -160,7 +174,7 @@
     const t = cur(), m = document.documentElement.classList.contains('mini'), r = [T('Powtarzanie: wyłączone'), T('Powtarzanie: wszystko'), T('Powtarzanie: jeden utwór')][repeat];
     $('#player').innerHTML = `${cover(t, 'big')}<div class="now"><b>${esc(t ? t.title : T('Wybierz utwór albo otwórz serwis'))}</b><span class="np">${esc(t ? [t.artist || T('Nieznany wykonawca'), t.album].filter(Boolean).join(' · ') : '')}</span><div class="seek"><span id="a">0:00</span><input id="sk" type="range" min="0" max="1000" value="0" aria-label="${esc(T('Pozycja w utworze'))}" ${t ? '' : 'disabled'}><span id="b">0:00</span></div></div>
       <div class="ctl">${btn('shuf', 'shuf', T('Losowo'), 'hm ' + (shuffle ? 'on' : ''), `aria-pressed="${shuffle}"`)}${btn('prev', 'prev', T('Poprzedni'))}<button type="button" class="main" data-a="play"></button>${btn('next', 'next', T('Następny'))}${btn('rep', repeat === 2 ? 'rep1' : 'rep', r, 'hm ' + (repeat ? 'on' : ''))}</div>
-      <div class="side">${t && !m ? heart(t.id, 'ic hm') + btn('lyr', 'lyr', T('Tekst utworu'), 'hm') : ''}${btn('eq', 'eq', T('Korektor'), 'hm')}${btn('sleep', 'sleep', sleepAt ? T('Timer snu: {n} min', { n: Math.ceil((sleepAt - Date.now()) / 60000) }) : T('Timer snu'), 'hm ' + (sleepAt ? 'on' : ''))}${btn('mini', 'mini', m ? T('Wróć do pełnego okna') : T('Miniodtwarzacz'), m ? 'on' : '')}<span class="vol hm">${IC.vol.replace('<svg', '<svg width="20" height="20"')}<input id="vl" type="range" min="0" max="100" value="${Math.round(au.volume * 100)}" aria-label="${esc(T('Głośność'))}"></span></div>`;
+      <div class="side">${t && !m ? heart(t.id, 'ic hm') + btn('lyr', 'lyr', T('Tekst utworu'), 'hm') : ''}${btn('eq', 'eq', T('Korektor'), 'hm')}${btn('sleep', 'sleep', sleepAt ? T('Timer snu: {n} min', { n: Math.ceil((sleepAt - Date.now()) / 60000) }) : T('Timer snu'), 'hm ' + (sleepAt ? 'on' : ''))}${P.kind ? '' : btn('mini', 'mini', m ? T('Wróć do pełnego okna') : T('Miniodtwarzacz'), m ? 'on' : '')}<span class="vol hm">${IC.vol.replace('<svg', '<svg width="20" height="20"')}<input id="vl" type="range" min="0" max="100" value="${Math.round(au.volume * 100)}" aria-label="${esc(T('Głośność'))}"></span></div>`;
     playIcon(); seekUi();
   }
   function playIcon() { const b = $('#player .main'); if (b) { b.innerHTML = au.paused ? IC.play : IC.pause; b.title = b.ariaLabel = au.paused ? T('Odtwórz') : T('Pauza'); } }
@@ -172,9 +186,9 @@
   let back = null;
   function dialog(title, body) { lyr = null; if ($('#dlg').hidden) back = document.activeElement; $('#dlg').innerHTML = `<div class="box" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="dh"><b>${esc(title)}</b>${btn('close', 'x', T('Zamknij'))}</div>${body}</div>`; $('#dlg').hidden = false; $('#dlg button').focus(); }
   function close() { $('#dlg').hidden = true; lyr = null; if (back && back.isConnected) back.focus(); }
-  function eqDlg() { dialog(T('Korektor'), `<div class="eqz">${F.map((f, i) => `<label><input type="range" min="-12" max="12" step="1" value="${gains[i]}" data-eq="${i}">${f < 1000 ? f : f / 1000 + 'k'}</label>`).join('')}</div><div class="rowb">${PRE.map((p, i) => `<button type="button" class="btn ${String(p[1]) === String(gains) ? '' : 'off'}" data-a="pre" data-i="${i}">${esc(p[0])}</button>`).join('')}</div><label class="chk"><input type="checkbox" id="lvl" ${level ? 'checked' : ''}>${esc(T('Wyrównaj głośność utworów (tagi ReplayGain)'))}</label>`); }
+  function eqDlg() { const LV = R ? '' : `<label class="chk"><input type="checkbox" id="lvl" ${level ? 'checked' : ''}>${esc(T('Wyrównaj głośność utworów (tagi ReplayGain)'))}</label>`; dialog(T('Korektor'), `<div class="eqz">${F.map((f, i) => `<label><input type="range" min="-12" max="12" step="1" value="${gains[i]}" data-eq="${i}">${f < 1000 ? f : f / 1000 + 'k'}</label>`).join('')}</div><div class="rowb">${PRE.map((p, i) => `<button type="button" class="btn ${String(p[1]) === String(gains) ? '' : 'off'}" data-a="pre" data-i="${i}">${esc(p[0])}</button>`).join('')}</div>${LV}`); }
   function sleepDlg() { dialog(T('Timer snu'), `<div class="rowb">${[15, 30, 45, 60, 90].map(n => `<button type="button" class="btn off" data-a="slp" data-n="${n}">${esc(T('{n} min', { n }))}</button>`).join('')}<button type="button" class="btn" data-a="slp" data-n="0">${esc(T('Wyłącz'))}</button></div>`); }
-  function foldersDlg() { dialog(T('Foldery z muzyką'), `${lib.folders.map((f, i) => `<div class="fl"><span title="${esc(f)}">${esc(f)}</span>${btn('rmf', 'x', T('Usuń folder z listy'), '', `data-i="${i}"`)}</div>`).join('')}<div class="rowb"><button type="button" class="btn" data-a="add">${esc(T('Dodaj folder'))}</button><button type="button" class="btn off" data-a="scan">${esc(T('Odśwież bibliotekę'))}</button></div>`); }
+  function foldersDlg() { dialog(T('Foldery z muzyką'), `${lib.folders.map((f, i) => `<div class="fl"><span title="${esc(f)}">${esc(f)}</span>${btn('rmf', 'x', T('Usuń folder z listy'), '', `data-i="${i}"`)}</div>`).join('')}${P.kind === 'web' && !P.remembers ? `<p class="dtext">${esc(T('Ta przeglądarka nie zapamiętuje plików. Po ponownym otwarciu strony dodaj je jeszcze raz.'))}</p>` : ''}<div class="rowb">${P.kind === 'web' && !P.canFolder ? '' : `<button type="button" class="btn" data-a="add">${esc(T('Dodaj folder'))}</button>`}${P.kind === 'web' ? `<button type="button" class="btn" data-a="files">${esc(T('Dodaj pliki'))}</button>` : ''}<button type="button" class="btn off" data-a="scan">${esc(T('Odśwież bibliotekę'))}</button></div>`); }
   function newlDlg(id) { dialog(T('Nowa lista'), `<form id="nl" data-id="${id || ''}" class="rowb"><input id="nln" class="tin" maxlength="80" placeholder="${esc(T('Nazwa listy'))}" aria-label="${esc(T('Nazwa listy'))}"><button class="btn">${esc(T('Utwórz'))}</button></form>`); $('#nln').focus(); }
   function addlDlg(id) { if (!lists.length) return newlDlg(id); dialog(T('Dodaj do listy'), `<div class="lls">${lists.map(l => `<button type="button" class="ci" data-a="putl" data-l="${l.id}" data-id="${id}">${IC.list}<span>${esc(l.name)}</span><small>${l.ids.length}</small></button>`).join('')}</div><div class="rowb"><button type="button" class="btn" data-a="newl" data-id="${id}">${esc(T('Nowa lista'))}</button></div>`); }
   function addList(name, ids) { const l = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, ids }; lists.push(l); saveLists(); return l; }
@@ -194,6 +208,7 @@
     tab: d => { tab = d.k; store.set('tab', tab); sub = null; page = 0; q = ''; render(); }, back: () => { sub = null; page = 0; q = ''; render(); }, pg: d => { page += +d.d; render(); },
     svc: d => P.openService(d.id), alt: d => P.openService(d.id, d.h), about: aboutDlg, close, folders: foldersDlg, eq: eqDlg, sleep: sleepDlg,
     wipe: async d => { const n = SV.find(s => s[0] === d.id)[1]; if (confirm(T('Usunąć z programu dane logowania: {s}?', { s: n })) && await P.clearService(d.id)) toast(T('Usunięto dane logowania: {s}', { s: n })); },
+    files: () => P.addFiles().then(ok => { if (ok) { lib.scanning = true; close(); if (tab === 'svc') tab = 'trk'; render(); } }),
     add: () => P.addFolder().then(ok => { if (ok) { lib.scanning = true; close(); if (tab === 'svc') tab = 'trk'; render(); } }), scan: () => { lib.scanning = true; P.rescan(); close(); render(); }, rmf: d => { lib.scanning = true; P.removeFolder(+d.i); },
     trk: d => playList(tracks().map(t => t.id), +d.i), grp: d => { const g = groups()[+d.i]; sub = { kind: tab, key: g.key, name: g.name }; page = 0; q = ''; render(); }, rec: d => playList([d.id], 0), more: () => { moreRecent = !moreRecent; render(); },
     fav: d => { if (!favs.delete(d.id)) favs.add(d.id); store.set('fav', [...favs]); render(); player(); },
@@ -203,7 +218,7 @@
     dell: () => { if (!confirm(T('Usunąć listę „{s}”?', { s: sub.name }))) return; lists = lists.filter(l => l.id !== sub.key); saveLists(); sub = null; page = 0; render(); },
     imp: async () => { const r = await P.importList(); if (!r) return; if (r.ids.length) addList(r.name, r.ids); render(); toast(T('Zaimportowano utwory: {n}. Pominięto: {m} (nie ma ich w dodanych folderach).', { n: r.ids.length, m: r.missing })); },
     exp: async () => { if (await P.exportList(sub.name, listOf(sub.key).ids)) toast(T('Zapisano.')); },
-    play: toggle, prev: () => step(-1), next: () => step(1), shuf: () => { shuffle = !shuffle; store.set('shuffle', shuffle); if (queue.length) mix(order[pos]); player(); }, rep: () => { repeat = (repeat + 1) % 3; store.set('repeat', repeat); player(); },
+    play: toggle, prev: () => step(-1), next: () => step(1), shuf: () => { shuffle = !shuffle; store.set('shuffle', shuffle); if (queue.length) { mix(order[pos]); if (R) R.queue(order.map(i => queue[i]), pos); } player(); }, rep: () => { repeat = (repeat + 1) % 3; store.set('repeat', repeat); if (R) R.repeat(repeat); player(); },
     pre: d => { gains = PRE[+d.i][1].slice(); store.set('eq', gains); eqApply(); eqDlg(); }, slp: d => { sleep(+d.n); close(); },
     mini: () => { const on = document.documentElement.classList.toggle('mini'); P.mini(on); player(); if (!on) setTimeout(render, 150); },
   };
@@ -225,8 +240,17 @@
   let rs; new ResizeObserver(() => { clearTimeout(rs); rs = setTimeout(() => { if (!document.documentElement.classList.contains('mini')) render(); }, 80); }).observe(document.body);
   P.on('lib', setLib); P.on('scan', p => { const c = $('#cnt'); if (c && tab !== 'svc') c.textContent = T('Skanowanie…') + ' ' + p.n + ' / ' + p.all; }); P.on('pause', () => au.pause());
   P.on('cmd', c => { if (['play', 'prev', 'next'].includes(c)) act[c](); }); P.on('info', i => { info = i; if (tab === 'svc') services(); });
+  // Androidowy odtwarzacz sam przechodzi do następnego utworu, także gdy okno jest zamknięte; tu tylko nadążamy.
+  function follow(s) {
+    if (s.ids && s.ids.length && String(s.ids) !== String(order.map(i => queue[i]))) { queue = s.ids; order = queue.map((_, i) => i); pos = -1; }
+    if (s.i >= 0 && s.i < order.length && s.i !== pos) { pos = s.i; if (cur()) started(cur()); }
+  }
+  if (R) { P.on('state', s => { au.sync(s); follow(s); }); P.on('perr', () => toast(T('Nie udało się odtworzyć pliku.'))); }
+  // przycisk „wstecz” w telefonie: zamknij okno, wróć z albumu, a dopiero potem wyjdź
+  window.pakerBack = () => { if (!$('#dlg').hidden) { close(); return true; } if (sub) { act.back(); return true; } return false; };
+  document.addEventListener('error', e => { if (e.target.tagName === 'IMG' && e.target.closest('.logo')) { e.target.closest('.logo').classList.remove('img'); e.target.remove(); } }, true);
   frame(); player(); render();
-  P.info().then(i => { info = i; render(); }); P.lib().then(setLib);
+  P.info().then(i => { info = i; render(); }); P.lib().then(l => { setLib(l); if (R) R.state(); });
   // Stan DRM jest znany dopiero po przygotowaniu Widevine, więc serwisy odświeżają się także po powrocie do okna.
   addEventListener('focus', () => P.info().then(i => { if (JSON.stringify(i) !== JSON.stringify(info)) { info = i; if (tab === 'svc') services(); } }));
 })();

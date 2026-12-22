@@ -1,0 +1,195 @@
+package io.github.jkusa87art.music
+
+import android.app.Activity
+import android.content.ComponentName
+import android.content.Intent
+import android.content.res.Configuration
+import android.graphics.Color
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.provider.Settings
+import android.view.View
+import android.view.ViewGroup
+import android.webkit.JavascriptInterface
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.FrameLayout
+import android.widget.Toast
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
+import androidx.webkit.WebViewAssetLoader
+import com.google.common.util.concurrent.ListenableFuture
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.concurrent.Executors
+
+/** Cała Twoja Muzyka by Paker – ten sam interfejs co na komputerze (folder shared/), zapisany w programie. Gra MusicService. */
+class MainActivity : Activity() {
+    private companion object { const val HOST = "appassets.androidplatform.net"; const val PAGE = "https://$HOST/assets/index.html"; const val PERM = 1; const val PICK = 2; const val SAVE = 3 }
+
+    private lateinit var web: WebView
+    private val ui = Handler(Looper.getMainLooper())
+    private val io = Executors.newSingleThreadExecutor()
+    private var link: ListenableFuture<MediaController>? = null
+    private var player: MediaController? = null
+    private val waiting = ArrayList<(MediaController) -> Unit>()
+    private var chooser: ValueCallback<Array<Uri>>? = null
+    private var saving: String? = null
+    private var asked = 0L
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        volumeControlStream = android.media.AudioManager.STREAM_MUSIC
+        val root = FrameLayout(this)
+        web = WebView(this)
+        root.addView(web, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        setContentView(root)
+        bars()
+        val assets = WebViewAssetLoader.Builder().addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this)).build()
+        web.settings.apply { javaScriptEnabled = true; domStorageEnabled = true; allowFileAccess = false; allowContentAccess = false; setSupportMultipleWindows(false) }
+        web.webViewClient = object : WebViewClient() {
+            override fun shouldInterceptRequest(view: WebView, r: WebResourceRequest): WebResourceResponse? {
+                val u = r.url; if (u.scheme != "https" || u.host != HOST) return null
+                val p = u.path ?: ""
+                val body = when {
+                    p.startsWith("/assets/cover/") -> Library.cover(this@MainActivity, p.substringAfterLast('/'))
+                    p.startsWith("/assets/track/") -> try { Library.uri(p.substringAfterLast('/'))?.let { contentResolver.openInputStream(it) } } catch (_: Exception) { null }
+                    else -> return assets.shouldInterceptRequest(u)
+                } ?: return WebResourceResponse("text/plain", "utf-8", 404, "Not Found", emptyMap(), java.io.ByteArrayInputStream(ByteArray(0)))
+                return WebResourceResponse(if (p.contains("/cover/")) "image/jpeg" else "application/octet-stream", null, 200, "OK", mapOf("Cache-Control" to "max-age=3600"), body)
+            }
+            override fun shouldOverrideUrlLoading(view: WebView, r: WebResourceRequest): Boolean {
+                if (r.url.toString() == PAGE) return false
+                if (r.isForMainFrame && r.hasGesture()) open(r.url.toString())
+                return true // w oknie zostaje tylko program
+            }
+        }
+        web.webChromeClient = object : WebChromeClient() {
+            override fun onShowFileChooser(view: WebView, cb: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean {
+                chooser?.onReceiveValue(null); chooser = cb
+                @Suppress("DEPRECATION")
+                return try { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), PICK); true }
+                catch (_: Exception) { chooser = null; false }
+            }
+        }
+        web.addJavascriptInterface(Bridge(), "PakerNative") // w tym oknie działa tylko strona zapisana w programie
+        web.loadUrl(PAGE)
+    }
+
+    @Suppress("DEPRECATION")
+    private fun bars() {
+        val dark = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+        val c = Color.parseColor(if (dark) "#13203A" else "#FFFFFF")
+        web.setBackgroundColor(Color.parseColor(if (dark) "#0D1526" else "#F3F5F9"))
+        if (dark || Build.VERSION.SDK_INT >= 26) { window.statusBarColor = c; window.navigationBarColor = c }
+        if (Build.VERSION.SDK_INT >= 26) window.decorView.systemUiVisibility = if (dark) 0 else View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+    }
+    override fun onConfigurationChanged(c: Configuration) { super.onConfigurationChanged(c); bars() }
+
+    // ---- połączenie z odtwarzaczem
+    override fun onStart() {
+        super.onStart()
+        val f = MediaController.Builder(this, SessionToken(this, ComponentName(this, MusicService::class.java))).buildAsync(); link = f
+        f.addListener({
+            val c = try { f.get() } catch (_: Exception) { return@addListener }
+            if (link !== f) return@addListener
+            player = c
+            c.addListener(object : Player.Listener {
+                override fun onEvents(p: Player, e: Player.Events) { state(e.contains(Player.EVENT_TIMELINE_CHANGED)) }
+                override fun onPlayerError(e: PlaybackException) { emit("perr", "null") }
+            })
+            waiting.toList().also { waiting.clear() }.forEach { it(c) }
+            state(true)
+        }, mainExecutor())
+        if (Library.songs.isNotEmpty() || Library.allowed(this)) load()
+    }
+    private fun mainExecutor() = java.util.concurrent.Executor { ui.post(it) }
+    override fun onStop() { super.onStop(); link?.let { MediaController.releaseFuture(it) }; link = null; player = null }
+    override fun onDestroy() { io.shutdown(); web.destroy(); super.onDestroy() }
+    private fun with(f: (MediaController) -> Unit) { ui.post { player?.let(f) ?: waiting.add(f) } }
+
+    private fun emit(name: String, json: String) = ui.post { if (!isDestroyed) web.evaluateJavascript("window.pakerNative&&window.pakerNative(${JSONObject.quote(name)},$json)", null) }
+    private fun ids(p: Player) = (0 until p.mediaItemCount).map { p.getMediaItemAt(it).mediaId }
+    private fun state(list: Boolean) {
+        val p = player ?: return
+        val o = JSONObject().put("i", if (p.mediaItemCount == 0) -1 else p.currentMediaItemIndex).put("playing", p.playWhenReady && p.playbackState != Player.STATE_ENDED && p.playbackState != Player.STATE_IDLE)
+            .put("pos", p.currentPosition).put("dur", if (p.duration == C.TIME_UNSET) 0 else p.duration)
+        if (list) o.put("ids", JSONArray(ids(p)))
+        emit("state", o.toString())
+    }
+
+    private fun load() { io.execute { val j = Library.read(applicationContext).toString(); emit("lib", j) } }
+
+    private fun open(url: String) {
+        val u = Uri.parse(url); if (u.scheme != "https") return
+        try { startActivity(Intent(Intent.ACTION_VIEW, u).addCategory(Intent.CATEGORY_BROWSABLE)) } catch (_: Exception) { Toast.makeText(this, u.host, Toast.LENGTH_SHORT).show() }
+    }
+
+    /** Polecenia z interfejsu. Wywoływane poza głównym wątkiem. */
+    private inner class Bridge {
+        @JavascriptInterface fun version(): String = packageManager.getPackageInfo(packageName, 0).versionName ?: ""
+        @JavascriptInterface fun allowed() = Library.allowed(this@MainActivity)
+        @JavascriptInterface fun load() = this@MainActivity.load()
+        @JavascriptInterface fun ask() { ui.post { asked = SystemClock.elapsedRealtime(); requestPermissions(arrayOf(Library.permission), PERM) } }
+        @JavascriptInterface fun open(url: String) { ui.post { this@MainActivity.open(url) } }
+
+        private fun list(json: String) = JSONArray(json).let { a -> (0 until a.length()).map { a.getString(it) } }
+        private fun items(l: List<String>) = l.map { MediaItem.Builder().setMediaId(it).build() }
+        private fun mode(r: Int) = when (r) { 1 -> Player.REPEAT_MODE_ALL; 2 -> Player.REPEAT_MODE_ONE; else -> Player.REPEAT_MODE_OFF }
+
+        @JavascriptInterface fun play(json: String, at: Int, repeat: Int) { val l = list(json); if (at !in l.indices) return
+            with { p -> if (ids(p) == l) p.seekToDefaultPosition(at) else p.setMediaItems(items(l), at, 0L); p.repeatMode = mode(repeat); p.prepare(); p.play() } }
+        /** Nowa kolejność (losowo) bez przerywania bieżącego utworu. */
+        @JavascriptInterface fun queue(json: String, at: Int) { val l = list(json); if (at !in l.indices) return
+            with { p ->
+                if (p.currentMediaItem?.mediaId != l[at]) return@with
+                val i = p.currentMediaItemIndex
+                if (i + 1 < p.mediaItemCount) p.removeMediaItems(i + 1, p.mediaItemCount); if (i > 0) p.removeMediaItems(0, i)
+                if (at + 1 < l.size) p.addMediaItems(items(l.subList(at + 1, l.size))); if (at > 0) p.addMediaItems(0, items(l.subList(0, at)))
+            } }
+        @JavascriptInterface fun resume() = with { p -> if (p.playbackState == Player.STATE_ENDED) p.seekToDefaultPosition(0); if (p.playbackState == Player.STATE_IDLE) p.prepare(); p.play() }
+        @JavascriptInterface fun pause() = with { it.pause() }
+        @JavascriptInterface fun seek(ms: Int) = with { it.seekTo(ms.toLong()) }
+        @JavascriptInterface fun repeat(r: Int) = with { it.repeatMode = mode(r) }
+        @JavascriptInterface fun eq(json: String) { ui.post { MusicService.equalizer(this@MainActivity, json) } }
+        @JavascriptInterface fun sleep(min: Int) { ui.post { MusicService.sleep(min) } }
+        @JavascriptInterface fun state() { ui.post { this@MainActivity.state(true) } }
+        @JavascriptInterface fun save(name: String, text: String) { ui.post {
+            saving = text
+            @Suppress("DEPRECATION")
+            try { startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("audio/x-mpegurl").putExtra(Intent.EXTRA_TITLE, name), SAVE) } catch (_: Exception) { saving = null }
+        } }
+    }
+
+    override fun onRequestPermissionsResult(code: Int, permissions: Array<out String>, results: IntArray) {
+        super.onRequestPermissionsResult(code, permissions, results)
+        if (code != PERM) return
+        // system odmówił od razu, bez okna: zgodę można już włączyć tylko w ustawieniach aplikacji
+        if (!Library.allowed(this) && SystemClock.elapsedRealtime() - asked < 600 && !shouldShowRequestPermissionRationale(Library.permission))
+            try { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))) } catch (_: Exception) { /* brak ekranu */ }
+        load()
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(code: Int, result: Int, data: Intent?) {
+        @Suppress("DEPRECATION") super.onActivityResult(code, result, data)
+        val u = data?.data?.takeIf { result == RESULT_OK }
+        if (code == PICK) { chooser?.onReceiveValue(if (u == null) null else arrayOf(u)); chooser = null }
+        if (code == SAVE) { val t = saving; saving = null; if (u != null && t != null) io.execute { try { contentResolver.openOutputStream(u, "wt")?.use { it.write(t.toByteArray()) } } catch (_: Exception) { /* brak zapisu */ } } }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() { web.evaluateJavascript("!!(window.pakerBack&&window.pakerBack())") { if (it != "true") moveTaskToBack(true) } }
+}

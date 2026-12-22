@@ -1,6 +1,8 @@
-## Cała Twoja Muzyka by Paker 0.3.0
+## Cała Twoja Muzyka by Paker 0.4.0
 
-- Nowa nazwa: **Cała Twoja Muzyka** (wcześniej Muzyka by Paker), po angielsku **All Your Music**. Nazwa jest przetłumaczona na 14 języków. Ustawienia, ulubione i logowania zostają.
-- Odinstalowanie usuwa też skróty do programu z pulpitu i menu Start.
+- **Nowość: Android.** Muzyka z pamięci telefonu z podziałem na utwory, albumy i wykonawców, listy, ulubione, korektor, teksty i timer snu. Gra w tle: sterowanie z powiadomienia, ekranu blokady i słuchawek.
+- **Nowość: wersja w przeglądarce** – https://pakersoft.com/muzyka/. Odtwarza wskazane pliki albo folder; nic nie jest wysyłane.
+- W telefonie i w przeglądarce serwisy (Spotify, YouTube Music, TIDAL i inne) otwierają się w swojej aplikacji albo w nowej karcie. Osobne okna w programie są w wersji na Windows i Linuksa.
+- Komputer: wszystkie zakładki mieszczą się także przy dłuższej nazwie programu.
 
-New name: **All Your Music by Paker** (formerly Music by Paker), translated into 14 languages. Your settings, favourites and sign-ins stay. Uninstalling also removes shortcuts from the desktop and Start menu.
+New: Android app (plays music stored on the phone, also in the background) and a web version that plays files you choose. On phones and in the browser, streaming services open in their own app or a new tab.

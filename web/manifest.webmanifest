@@ -1,0 +1,18 @@
+{
+  "name": "All Your Music by Paker",
+  "short_name": "Music",
+  "description": "Spotify, YouTube Music, TIDAL and your own files in one app",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0d1526",
+  "theme_color": "#0d1526",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

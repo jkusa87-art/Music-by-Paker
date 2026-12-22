@@ -3,3 +3,6 @@ desktop/app/
 desktop/dist/
 desktop/installer/uninstall-files.nsh
 *.exe
+dist-web/
+android/.gradle/
+android/app/build/

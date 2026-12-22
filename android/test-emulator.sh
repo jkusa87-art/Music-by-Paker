@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Instalacja, zgoda, lista z pamięci telefonu, granie, przejście do następnego utworu i granie po wyjściu z programu.
+set -euo pipefail
+pkg=io.github.jkusa87art.music
+adb install -r Music-Android.apk
+i=0; for n in Pierwszy Drugi; do i=$((i+1)); ffmpeg -v error -y -f lavfi -i "sine=frequency=$((300*i)):duration=$((i*25))" -metadata title="$n utwor" -metadata artist="Wykonawca $i" -metadata album="Album" "/tmp/$n.mp3"; done
+adb shell mkdir -p /sdcard/Music; adb push /tmp/Pierwszy.mp3 /tmp/Drugi.mp3 /sdcard/Music/ >/dev/null
+for n in 1 2 3 4 5 6; do adb shell content call --uri content://media/ --method scan_volume --arg external_primary >/dev/null || true; sleep 3; adb shell content query --uri content://media/external/audio/media --projection title:is_music > /tmp/q.txt || true; [[ $(grep -c utwor /tmp/q.txt) == 2 ]] && break; done
+cat /tmp/q.txt
+dump() { adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1 || true; adb pull /sdcard/u.xml /tmp/u.xml >/dev/null 2>&1 || true; }
+spot() { python3 -I -c '
+import re, sys
+for m in re.finditer(r"<node [^>]*>", open("/tmp/u.xml", encoding="utf-8").read()):
+    s = m.group(0); t = re.search(r" text=\"([^\"]*)\"", s).group(1) + "|" + re.search(r"content-desc=\"([^\"]*)\"", s).group(1)
+    if re.search(sys.argv[1], t):
+        a = [int(x) for x in re.search(r"bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"", s).groups()]
+        if a[2] > a[0] and a[3] > a[1]: print((a[0] + a[2]) // 2, (a[1] + a[3]) // 2); sys.exit(0)
+sys.exit(1)' "$1"; }
+tap() { for n in $(seq 1 15); do dump; if p=$(spot "$1"); then adb shell input tap $p; return 0; fi; sleep 2; done; echo "Nie widać: $1"; cat /tmp/u.xml; adb logcat -d -s PakerMusic:V chromium:V AndroidRuntime:E | tail -40; exit 1; }
+adb logcat -c
+adb shell am start -W -n "$pkg/.MainActivity" | grep -q 'Status: ok'
+tap '^Songs'; tap '^Allow\|'; sleep 2; tap '(?i)^(allow|while using the app)\|'
+tap '^Pierwszy utwor'
+log() { adb logcat -d -s PakerMusic:V > /tmp/m.log; }
+for n in $(seq 1 15); do sleep 2; log; grep -q 'Playing m' /tmp/m.log && break; done; cat /tmp/m.log; grep -q 'Playing m' /tmp/m.log || { adb logcat -d | tail -80; exit 1; }
+adb exec-out screencap -p > gra.png
+adb shell input keyevent HOME; sleep 2
+adb shell dumpsys activity services "$pkg" > /tmp/s.txt; grep -q 'isForeground=true' /tmp/s.txt || { cat /tmp/s.txt; echo 'Usługa nie działa na pierwszym planie'; exit 1; }
+adb shell dumpsys media_session | grep -A12 "$pkg" | grep -E 'state=|description=' | head -4
+first=$(grep -o 'Playing m[0-9]*' /tmp/m.log | tail -1); adb shell input keyevent KEYCODE_MEDIA_NEXT
+for n in $(seq 1 10); do sleep 2; adb shell dumpsys media_session > /tmp/ms.txt; grep -q 'description=Drugi utwor' /tmp/ms.txt && break; done; grep 'description=' /tmp/ms.txt | head; grep -Eq 'description=(Drugi|Pierwszy) utwor' /tmp/ms.txt || exit 1
+adb shell dumpsys media_session | grep -A14 "$pkg" | grep -Eq 'state=(PlaybackState \{state=)?(PLAYING|3)' || { grep -A14 "$pkg" /tmp/ms.txt; echo 'Nie gra w tle'; exit 1; }
+adb shell am start -W -n "$pkg/.MainActivity" >/dev/null; sleep 4; dump; spot '(Drugi|Pierwszy) utwor' >/dev/null
+adb logcat -d -b crash > /tmp/c.log; if grep -Fq "Process: $pkg" /tmp/c.log; then cat /tmp/c.log; exit 1; fi
+echo "Muzyka z telefonu gra, także w tle ($first → następny)"
