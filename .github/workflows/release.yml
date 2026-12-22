@@ -129,7 +129,7 @@ jobs:
         run: |
           set -euo pipefail
           sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
-          image="system-images;android-34;google_apis;x86_64"
+          image="system-images;android-34;default;x86_64"
           "$sdk/sdkmanager" "emulator" "platform-tools" "$image"
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           adb_bin="$ANDROID_HOME/platform-tools/adb"
