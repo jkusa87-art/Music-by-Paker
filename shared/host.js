@@ -44,7 +44,10 @@
     return { name: f.name.replace(/\.[^.]*$/, ''), ...match(lines, tracks) };
   }
   const safe = n => (n.replace(/[\\/:*?"<>|\x00-\x1f]/g, ' ').trim().slice(0, 80) || 'lista') + '.m3u8';
-  const base = { on: (n, f) => { (on[n] = on[n] || []).push(f); }, setTray() {}, mini() {}, playing() {}, removeFolder() {}, clearService: async () => false, setLang() {} };
+  const base = {
+    icon: id => new URL('/favicon.ico', URLS[id]).href,
+    iconAlt: id => 'https://www.google.com/s2/favicons?sz=64&domain=' + new URL(URLS[id]).hostname, // gdy strona serwisu nie odda ikony
+ on: (n, f) => { (on[n] = on[n] || []).push(f); }, setTray() {}, mini() {}, playing() {}, removeFolder() {}, clearService: async () => false, setLang() {} };
 
   /* ---------- Android: biblioteka z pamięci telefonu i systemowy odtwarzacz ---------- */
   if (N) {
@@ -127,7 +130,6 @@
   }
   const saveDirs = async () => { try { await tx('kv', 1, s => s.put(dirs.filter(d => d.handle), 'dirs')); saved = true; } catch { saved = false; } };
   const P = window.paker = { ...base, kind: 'web', canFolder: canDir, get remembers() { return canPick && !loose.length; }, coverUrl: c => arts.get(c) || '',
-    icon: id => new URL('/favicon.ico', URLS[id]).href,
     info: async () => ({ version: window.PAKER_VERSION || '', services, icons: {}, hasTray: false }), lib: async () => view(),
     async addFolder() {
       if (canPick) {
