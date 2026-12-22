@@ -14,7 +14,10 @@
     "dist:win": "node sync.js && electron-builder --win dir --publish never",
     "sign:drm": "python -m castlabs_evs.vmp sign-pkg dist/win-unpacked"
   },
-  "dependencies": { "music-metadata": "^11.0.0" },
+  "dependencies": {
+    "@ghostery/adblocker-electron": "^2.20.3",
+    "music-metadata": "^11.0.0"
+  },
   "devDependencies": {
     "electron": "github:castlabs/electron-releases#v45.5.0+wvcus",
     "electron-builder": "26.18.0"
@@ -23,11 +26,34 @@
     "appId": "com.pakersoft.music",
     "productName": "Music by Paker",
     "executableName": "Music by Paker",
-    "files": ["main.js", "security.js", "guard.js", "icons.js", "library.js", "parse.js", "preload.js", "app/**/*", "icon.png"],
+    "files": [
+      "main.js",
+      "security.js",
+      "guard.js",
+      "adblock.js",
+      "skip-ads.js",
+      "adblock-baseline.txt",
+      "icons.js",
+      "library.js",
+      "parse.js",
+      "preload.js",
+      "app/**/*",
+      "icon.png"
+    ],
     "copyright": "Copyright © 2026 PakerSoft (pakersoft.com)",
     "electronVersion": "45.5.0",
     "electronDist": "node_modules/electron/dist",
-    "win": { "target": "dir", "icon": "build/icon.ico" },
-    "linux": { "target": ["AppImage"], "icon": "icon.png", "category": "Audio", "artifactName": "Music-Linux.${ext}" }
+    "win": {
+      "target": "dir",
+      "icon": "build/icon.ico"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "icon": "icon.png",
+      "category": "Audio",
+      "artifactName": "Music-Linux.${ext}"
+    }
   }
 }

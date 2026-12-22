@@ -7,4 +7,5 @@
 - Serwisy otwarte w przeglądarce korzystają z danych tej przeglądarki.
 - Pasek innych programów Paker pobiera listę i grafiki z pakersoft.com. Składnik Widevine jest pobierany z serwerów Google.
 - Ikony serwisów program pobiera ze stron tych serwisów przy pierwszym uruchomieniu i odświeża co 30 dni. Serwis widzi wtedy zwykłe wejście na stronę (adres IP), bez Twojego konta i ciasteczek. Na Androidzie i w przeglądarce ikony wczytują się po otwarciu zakładki Serwisy; gdy strona serwisu nie odda ikony, pobiera ją usługa ikon Google.
+- Blokada reklam (program na komputer) pobiera listy filtrów z serwerów uBlock Origin, AdGuard i EasyList. Serwery te widzą zwykłe pobranie pliku (adres IP), bez informacji o tym, czego słuchasz. Blokadę można wyłączyć w ustawieniach programu.
 - Teksty utworów są czytane tylko z Twoich plików.

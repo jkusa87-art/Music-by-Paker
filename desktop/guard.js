@@ -3,6 +3,8 @@
 const S = require('./security');
 const POPUP = { width: 560, height: 720, autoHideMenuBar: true, webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true } };
 function guard(wc, id, openExternal) {
+  // Serwisy w czasie grania pytają „czy opuścić stronę?”. Electron nie pokazuje tego pytania, tylko nie zamyka okna, więc X nie działał.
+  wc.on('will-prevent-unload', e => e.preventDefault());
   wc.setWindowOpenHandler(({ url, disposition }) => {
     // Okienka logowania muszą zostać osobnym oknem, bo po zalogowaniu oddają wynik stronie, która je otworzyła.
     // Część serwisów otwiera najpierw puste okienko i dopiero potem ustawia mu adres (pilnuje go guard poniżej).

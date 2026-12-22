@@ -1,6 +1,6 @@
 // Test drogi logowania w prawdziwym oknie Electrona, na lokalnym serwerze udającym serwisy (bez kont i bez internetu).
 // Uruchomienie: desktop/node_modules/electron/dist/electron tests/login.js
-const { app, BrowserWindow } = require('electron'), https = require('https'), fs = require('fs'), os = require('os'), path = require('path'), { execFileSync } = require('child_process');
+const { app, BrowserWindow, session } = require('electron'), https = require('https'), fs = require('fs'), os = require('os'), path = require('path'), { execFileSync } = require('child_process');
 const { guard } = require('../desktop/guard');
 const d = fs.mkdtempSync(path.join(os.tmpdir(), 'mu-')); app.setPath('userData', path.join(d, 'u'));
 execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '2', '-subj', '/CN=test', '-keyout', d + '/k', '-out', d + '/c'], { stdio: 'ignore' });
@@ -43,5 +43,17 @@ app.whenReady().then(async () => {
   ok('obce okienko trafia do przeglądarki', kids(w).length === 0 && ext.length === 1);
   await js(w, 'void window.open("https://soundcloud.com/inna")');
   ok('zwykły link zostaje w oknie', await until(() => w.webContents.getURL().endsWith('/inna')) && kids(w).length === 0);
+  ok('strona pyta przed wyjściem', await js(w, 'addEventListener("beforeunload",e=>{e.preventDefault();e.returnValue="x"});true')); w.close();
+  ok('X zamyka okno mimo pytania strony', await until(() => w.isDestroyed()));
+
+  // blokada reklam: sesja główna (pełna) i sesja innego serwisu (filtr sieciowy), z wyłącznikiem
+  const { AdBlock } = require('../desktop/adblock'), A = session.fromPartition('ad-a'), C = session.fromPartition('ad-c');
+  const ads = new AdBlock({ file: path.join(d, 'brak.bin'), main: A, enabled: true, fetcher: () => Promise.reject(new Error('bez internetu')) }); await ads.start(); ads.attach(C);
+  for (const [n, id] of [['YouTube Music', 'ad-a'], ['inny serwis', 'ad-c']]) {
+    const x = new BrowserWindow({ show: false, webPreferences: { partition: id, sandbox: true } }); await x.loadURL('https://music.youtube.com/');
+    const load = h => js(x, `new Promise(r=>{fetch("https://${h}/a.js",{mode:"no-cors"}).then(()=>r("przeszło"),()=>r("zatrzymane"))})`);
+    ads.set(true); ok(n + ': reklama zatrzymana', await load('ad.doubleclick.net') === 'zatrzymane'); ok(n + ': zwykły adres działa', await load('i.ytimg.com') === 'przeszło');
+    ads.set(false); ok(n + ': wyłącznik działa', await load('ad.doubleclick.net') === 'przeszło'); x.destroy();
+  }
   console.log(bad ? 'NIEUDANE: ' + bad : 'Logowanie: OK'); app.exit(bad ? 1 : 0);
 }).catch(e => { console.error(e); app.exit(1); });

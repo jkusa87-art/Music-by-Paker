@@ -5,6 +5,6 @@ contextBridge.exposeInMainWorld('paker', {
   lib: () => call('lib'), addFolder: () => call('addFolder'), removeFolder: i => call('removeFolder', +i), rescan: () => call('rescan'), reveal: id => call('reveal', String(id)),
   openService: (id, how) => call('openService', String(id), String(how || '')), clearService: id => call('clearService', String(id)),
   playing: () => call('playing'), mini: on => call('mini', !!on),
-  lyrics: id => call('lyrics', String(id)), importList: () => call('importList'), exportList: (name, ids) => call('exportList', String(name), [].concat(ids).map(String)), setTray: on => call('setTray', !!on),
+  lyrics: id => call('lyrics', String(id)), importList: () => call('importList'), exportList: (name, ids) => call('exportList', String(name), [].concat(ids).map(String)), setTray: on => call('setTray', !!on), setAdblock: on => call('setAdblock', !!on),
   on: (name, cb) => { if (['lib', 'scan', 'pause', 'cmd', 'info'].includes(name)) ipcRenderer.on(name, (e, v) => cb(v)); },
 });

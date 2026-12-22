@@ -6,12 +6,12 @@ const { app, BrowserWindow, ipcMain, Menu, Tray, nativeImage, shell, session, pr
 const fs = require('fs'), path = require('path');
 const { Readable } = require('stream');
 const { spawn } = require('child_process');
-const S = require('./security'), L = require('./library'), { guard } = require('./guard'), { Icons } = require('./icons');
+const S = require('./security'), L = require('./library'), { guard } = require('./guard'), { Icons } = require('./icons'), { AdBlock } = require('./adblock');
 const ORIGIN = 'paker-app://app', APP_URL = ORIGIN + '/index.html', ROOT = path.join(__dirname, 'app');
 protocol.registerSchemesAsPrivileged([{ scheme: 'paker-app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }]);
 
 let win = null, curLang = '', drmReady = false, mini = false, normal = null;
-const sites = new Map(); let icons = null, tray = null, quitting = false;
+const sites = new Map(); let ads = null, icons = null, tray = null, quitting = false;
 const trusted = e => win && !win.isDestroyed() && e.sender === win.webContents && e.senderFrame === win.webContents.mainFrame && e.senderFrame.url === APP_URL;
 const send = (n, v) => { if (win && !win.isDestroyed()) win.webContents.send(n, v); };
 const I = () => require('./app/i18n.js');
@@ -88,7 +88,7 @@ function openApp(id) {
   ses.setPermissionRequestHandler((wc, p, cb) => cb(ok(p)));
   ses.setPermissionCheckHandler((wc, p) => ok(p));
   w.webContents.setUserAgent(w.webContents.getUserAgent().replace(/\s?Electron\/\S+/, '').replace(/\s?music-by-paker\/\S+/i, ''));
-  guard(w.webContents, id, external);
+  guard(w.webContents, id, external); ads.attach(ses);
   w.webContents.on('media-started-playing', () => { if (w.webContents.isCurrentlyAudible() || !w.webContents.isAudioMuted()) { send('pause'); pauseSites(id); } });
   w.webContents.on('before-input-event', (e, k) => {
     const nav = w.webContents.navigationHistory;
@@ -101,11 +101,13 @@ function openApp(id) {
 }
 
 /* ---------- ustawienia i zasobnik ---------- */
-let conf = { tray: false };
+let conf = { tray: false, adblock: true };
 const confFile = () => path.join(app.getPath('userData'), 'settings.json');
-function loadConf() { try { conf.tray = JSON.parse(fs.readFileSync(confFile(), 'utf8')).tray === true; } catch { /* domyślne */ } }
-function setTray(on) { conf.tray = !!on; try { fs.writeFileSync(confFile(), JSON.stringify(conf)); } catch { /* brak zapisu */ } trayMenu(); sendInfo(); }
-const info = () => ({ version: app.getVersion(), tray: conf.tray, hasTray: !!tray, icons: icons.list(), services: Object.fromEntries(Object.keys(S.SERVICES).map(id => [id, howOpen(id)])) });
+function loadConf() { try { const o = JSON.parse(fs.readFileSync(confFile(), 'utf8')); conf.tray = o.tray === true; conf.adblock = o.adblock !== false; } catch { /* domyślne */ } }
+const saveConf = () => { try { fs.writeFileSync(confFile(), JSON.stringify(conf)); } catch { /* brak zapisu */ } sendInfo(); };
+function setTray(on) { conf.tray = !!on; saveConf(); trayMenu(); }
+function setAdblock(on) { conf.adblock = !!on; ads.set(conf.adblock); saveConf(); }
+const info = () => ({ version: app.getVersion(), tray: conf.tray, hasTray: !!tray, adblock: conf.adblock, icons: icons.list(), services: Object.fromEntries(Object.keys(S.SERVICES).map(id => [id, howOpen(id)])) });
 const sendInfo = () => send('info', info());
 function showWin() { if (!win) return; if (win.isMinimized()) win.restore(); win.show(); win.focus(); }
 function playPause() {
@@ -150,10 +152,11 @@ Menu.setApplicationMenu(null);
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', showWin);
-  app.on('before-quit', () => { quitting = true; });
+  app.on('before-quit', () => { quitting = true; if (ads) ads.stop.abort(); });
   const handle = (n, fn) => ipcMain.handle(n, (e, ...a) => (trusted(e) ? fn(...a) : null));
   handle('info', info);
-  handle('setTray', on => setTray(on));
+  handle('setTray', on => setTray(on)); handle('setAdblock', on => setAdblock(on));
+  ipcMain.handle('adblockActive', e => { const w = sites.get('ytmusic'); return !!(conf.adblock && w && !w.isDestroyed() && e.sender === w.webContents); });
   handle('lyrics', id => { const t = byId.get(id); return t ? L.lyrics(t.path) : null; });
   handle('importList', async () => {
     const r = await dialog.showOpenDialog(win, { properties: ['openFile'], defaultPath: app.getPath('music'), filters: [{ name: 'M3U', extensions: ['m3u', 'm3u8'] }] });
@@ -193,7 +196,11 @@ else {
     session.defaultSession.setPermissionCheckHandler(() => false);
     const ises = session.fromPartition('icons'); ises.setUserAgent(ises.getUserAgent().replace(/\s?Electron\/\S+/, '').replace(/\s?music-by-paker\/\S+/i, ''));
     icons = new Icons(path.join(app.getPath('userData'), 'icons'), (u, o) => ises.fetch(u, o), () => sendInfo());
-    loadConf(); makeTray(); loadLib(); createWindow(); icons.refresh(); if (lib.folders.length) rescan();
+    loadConf();
+    const yt = session.fromPartition('persist:music-ytmusic'), lists = session.fromPartition('filter-lists');
+    yt.registerPreloadScript({ type: 'frame', filePath: path.join(__dirname, 'skip-ads.js') });
+    ads = new AdBlock({ file: path.join(app.getPath('userData'), 'adblock.bin'), main: yt, fetcher: (u, o) => lists.fetch(u, { ...o, bypassCustomProtocolHandlers: true }), enabled: conf.adblock });
+    ads.start().catch(() => {}); makeTray(); loadLib(); createWindow(); icons.refresh(); if (lib.folders.length) rescan();
     try { await electron.components.whenReady(); drmReady = true; sendInfo(); } catch { drmReady = false; }
   });
   app.on('window-all-closed', () => app.quit());

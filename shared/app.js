@@ -201,7 +201,15 @@
     if (!lyr || !lyr.s.length) return; let i = -1; while (i + 1 < lyr.s.length && lyr.s[i + 1].t <= au.currentTime + 0.15) i++;
     if (i === lyr.i) return; lyr.i = i; const el = $('.lyr'); el.querySelectorAll('.on').forEach(x => x.classList.remove('on')); const c = el.children[i]; if (c) { c.classList.add('on'); el.scrollTo({ top: c.offsetTop - el.clientHeight / 2 + c.clientHeight / 2, behavior: 'smooth' }); }
   }
-  function aboutDlg() { dialog(T('O programie'), `<div class="about"><img class="anim big" src="icon-anim.webp" alt=""><h2>${esc(NAME)}</h2><p>${esc(T('Wersja {v}', { v: info.version }))} · <a href="https://pakersoft.com/" target="_blank" rel="noopener">pakersoft.com</a> · GNU GPL v3</p>${info.hasTray ? `<label class="chk"><input type="checkbox" id="try" ${info.tray ? 'checked' : ''}>${esc(T('Po zamknięciu okna graj dalej w zasobniku'))}</label>` : ''}<p class="src">${esc(T('Nazwy i ikony serwisów są znakami towarowymi ich właścicieli.'))}</p></div>`); }
+  /* zakładka „Ustawienia programu” w standardowym oknie ustawień (program na komputer) */
+  function ownSettings() {
+    if (P.kind || window.PakerProgramSettings || !P.setAdblock) return;
+    window.PakerProgramSettings = { mount: el => {
+      el.innerHTML = [['ad', 'Blokada reklam', info.adblock], ...(info.hasTray ? [['tr', 'Po zamknięciu okna graj dalej w zasobniku', info.tray]] : [])].map(([k, n, on]) => `<label class="chk pset"><input type="checkbox" data-pset="${k}" ${on ? 'checked' : ''}><span>${esc(T(n))}</span></label>`).join('');
+      el.onchange = e => { const k = e.target.dataset.pset; if (k === 'ad') P.setAdblock(e.target.checked); else if (k === 'tr') P.setTray(e.target.checked); };
+    } };
+  }
+  function aboutDlg() { dialog(T('O programie'), `<div class="about"><img class="anim big" src="icon-anim.webp" alt=""><h2>${esc(NAME)}</h2><p>${esc(T('Wersja {v}', { v: info.version }))} · <a href="https://pakersoft.com/" target="_blank" rel="noopener">pakersoft.com</a> · GNU GPL v3</p><p class="src">${esc(T('Nazwy i ikony serwisów są znakami towarowymi ich właścicieli.'))}</p></div>`); }
 
   function setLib(l) { lib = l; byId = new Map(l.tracks.map(t => [t.id, t])); render(); if (!$('#dlg').hidden && $('.fl')) foldersDlg(); }
   const act = {
@@ -229,7 +237,7 @@
     else if (t.id === 'sk') { drag = true; $('#a').textContent = time(t.value / 1000 * (au.duration || 0)); } else if (t.dataset.eq) { gains[+t.dataset.eq] = +t.value; store.set('eq', gains); eqApply(); }
   });
   document.addEventListener('submit', e => { e.preventDefault(); const n = $('#nln').value.trim(), id = e.target.dataset.id; if (!n) return; addList(n, id ? [id] : []); close(); render(); if (id) toast(T('Dodano do listy: {s}', { s: n })); });
-  document.addEventListener('change', e => { if (e.target.id === 'lvl') { level = e.target.checked; store.set('level', level); eqApply(); } else if (e.target.id === 'try') P.setTray(e.target.checked); if (e.target.id === 'sk') { drag = false; if (isFinite(au.duration)) au.currentTime = e.target.value / 1000 * au.duration; } });
+  document.addEventListener('change', e => { if (e.target.id === 'lvl') { level = e.target.checked; store.set('level', level); eqApply(); } if (e.target.id === 'sk') { drag = false; if (isFinite(au.duration)) au.currentTime = e.target.value / 1000 * au.duration; } });
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && !$('#dlg').hidden) return close();
     const st = e.target.closest && e.target.closest('.st');
@@ -250,7 +258,7 @@
   window.pakerBack = () => { if (!$('#dlg').hidden) { close(); return true; } if (sub) { act.back(); return true; } return false; };
   document.addEventListener('error', e => { if (e.target.tagName === 'IMG' && e.target.closest('.logo')) { const alt = P.iconAlt && e.target.closest('[data-id]') && P.iconAlt(e.target.closest('[data-id]').dataset.id); if (alt && e.target.src !== alt) { e.target.src = alt; return; } e.target.closest('.logo').classList.remove('img'); e.target.remove(); } }, true);
   frame(); player(); render();
-  P.info().then(i => { info = i; render(); }); P.lib().then(l => { setLib(l); if (R) R.state(); });
+  P.info().then(i => { info = i; ownSettings(); render(); }); P.lib().then(l => { setLib(l); if (R) R.state(); });
   // Stan DRM jest znany dopiero po przygotowaniu Widevine, więc serwisy odświeżają się także po powrocie do okna.
   addEventListener('focus', () => P.info().then(i => { if (JSON.stringify(i) !== JSON.stringify(info)) { info = i; if (tab === 'svc') services(); } }));
 })();

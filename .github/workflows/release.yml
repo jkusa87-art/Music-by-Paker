@@ -81,6 +81,7 @@ jobs:
         with: { name: web, path: dist-web, if-no-files-found: error }
   android:
     needs: web
+    outputs: { signed: '${{ steps.key.outputs.signed }}' }
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -95,6 +96,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.7' }
       - name: Klucz do podpisu APK
+        id: key
         env:
           KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           PAKER_KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -102,8 +104,8 @@ jobs:
           set -euo pipefail
           if [[ -n "$KS" && -n "$PAKER_KS_PASS" ]]; then
             umask 077; printf '%s' "$KS" | base64 -d > "$RUNNER_TEMP/paker.keystore"
-            echo "PAKER_KS_FILE=$RUNNER_TEMP/paker.keystore" >> "$GITHUB_ENV"; echo "PAKER_KS_PASS=$PAKER_KS_PASS" >> "$GITHUB_ENV"; echo 'Klucz Paker: jest'
-          else echo 'Klucz Paker: BRAK w sekretach repozytorium'; [[ "$GITHUB_REF_NAME" != wydaj-v* ]]; fi
+            echo "PAKER_KS_FILE=$RUNNER_TEMP/paker.keystore" >> "$GITHUB_ENV"; echo "PAKER_KS_PASS=$PAKER_KS_PASS" >> "$GITHUB_ENV"; echo 'Klucz Paker: jest'; echo signed=true >> "$GITHUB_OUTPUT"
+          else echo '::warning::Klucz Paker: BRAK w sekretach repozytorium – APK z kluczem testowym nie zostanie wydany'; echo signed=false >> "$GITHUB_OUTPUT"; fi
       - name: Budowanie APK
         run: |
           set -euo pipefail
@@ -173,7 +175,7 @@ jobs:
     if: startsWith(github.ref, 'refs/heads/wydaj-v') && github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions: { contents: write }
-    env: { GH_TOKEN: '${{ github.token }}' }
+    env: { GH_TOKEN: '${{ github.token }}', SIGNED: '${{ needs.android.outputs.signed }}' }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -182,6 +184,9 @@ jobs:
           set -euo pipefail
           v=$(node -p "require('./desktop/package.json').version"); [[ "$GITHUB_REF_NAME" == "wydaj-v$v" ]]
           if gh release view "v$v" >/dev/null 2>&1; then echo "v$v już istnieje"; exit 1; fi
+          files=(Music-Windows.exe Music-Windows.zip Music-Linux.AppImage)
+          # APK tylko podpisany kluczem Paker; bez klucza wychodzi wydanie na komputer
+          if [[ "$SIGNED" == true ]]; then files+=(Music-Android.apk); else rm -f Music-Android.apk; fi
           zip -j -9 Music-Windows.zip Music-Windows.exe
-          sha256sum Music-Windows.exe Music-Windows.zip Music-Linux.AppImage Music-Android.apk > SHA256SUMS.txt
-          gh release create "v$v" Music-Windows.exe Music-Windows.zip Music-Linux.AppImage Music-Android.apk SHA256SUMS.txt --target "$GITHUB_SHA" --title "All Your Music by Paker $v" --notes-file RELEASE.md
+          sha256sum "${files[@]}" > SHA256SUMS.txt
+          gh release create "v$v" "${files[@]}" SHA256SUMS.txt --target "$GITHUB_SHA" --title "All Your Music by Paker $v" --notes-file RELEASE.md
