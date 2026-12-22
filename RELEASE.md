@@ -6,3 +6,7 @@
 - Komputer: wszystkie zakładki mieszczą się także przy dłuższej nazwie programu.
 
 New: Android app (plays music stored on the phone, also in the background) and a web version that plays files you choose. On phones and in the browser, streaming services open in their own app or a new tab.
+
+W prawym górnym rogu jest jedna ikona ustawień, a tryb i język wybiera się w ustawieniach.
+
+A single settings icon in the top right corner; theme and language are chosen in settings.
