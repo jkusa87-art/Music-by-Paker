@@ -7,7 +7,7 @@ i=0; for n in Pierwszy Drugi; do i=$((i+1)); ffmpeg -v error -y -f lavfi -i "sin
 adb shell mkdir -p /sdcard/Music; adb push /tmp/Pierwszy.mp3 /tmp/Drugi.mp3 /sdcard/Music/ >/dev/null
 for n in 1 2 3 4 5 6; do adb shell content call --uri content://media/ --method scan_volume --arg external_primary >/dev/null || true; sleep 3; adb shell content query --uri content://media/external/audio/media --projection title:is_music > /tmp/q.txt || true; [[ $(grep -c utwor /tmp/q.txt) == 2 ]] && break; done
 cat /tmp/q.txt
-why() { look blad; adb logcat -d -b events | grep -E "jkusa87art|webview" | head -50 | cut -c1-260; echo ---; adb logcat -d | grep -E "PakerMusic|jkusa87art|FATAL|ActivityManager: (Kill|Force|Process)|chromium:|WebViewFactory" | head -60 | cut -c1-260; }
+why() { set +eo pipefail; look blad; adb logcat -d -b crash | tail -45 | cut -c1-240; echo ---; adb logcat -d -b events > /tmp/ev.txt; grep "jkusa87art" /tmp/ev.txt | grep -E "wm_|am_" | tail -25 | cut -c1-220; echo ---; adb logcat -d > /tmp/all.txt; grep -E "PakerMusic|chromium *:|FATAL|Force finishing|has died" /tmp/all.txt | tail -30 | cut -c1-240; }
 dump() { adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1 || true; adb pull /sdcard/u.xml /tmp/u.xml >/dev/null 2>&1 || true; }
 spot() { python3 -I -c '
 import re, sys
