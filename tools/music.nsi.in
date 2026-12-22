@@ -2,7 +2,7 @@
 ; Plik generowany: tools/gen-nsi.py z tools/music.nsi.in
 Unicode true
 ManifestDPIAware true
-!define APPNAME "Music by Paker"
+!define APPNAME "All Your Music by Paker"
 !define EXE "Music by Paker.exe"
 !ifndef VERSION
   !define VERSION "0.1.0"
@@ -31,6 +31,7 @@ VIAddVersionKey "CompanyName" "PakerSoft"
 !include "FileFunc.nsh"
 !include "LogicLib.nsh"
 !include "nsDialogs.nsh"
+!include "skroty.nsh"
 
 !define MUI_ICON "icon.ico"
 !define MUI_UNICON "icon.ico"
@@ -185,6 +186,7 @@ Section "Uninstall"
   DeleteRegKey HKLM "Software\Paker\Music"
   DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "com.pakersoft.music"
 @DELLINKS@
+  !insertmacro PakerUsunSkroty "$INSTDIR\${EXE}" all
   !include "uninstall-files.nsh"
   Delete "$INSTDIR\Odinstaluj.exe"
   RMDir "$INSTDIR"

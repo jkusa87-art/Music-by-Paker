@@ -1,4 +1,4 @@
-# Prywatność – Muzyka by Paker
+# Prywatność – Cała Twoja Muzyka by Paker
 
 - Program nie ma konta Paker, statystyk ani śledzenia i nie wysyła nam żadnych danych.
 - Lista folderów, utworów, okładki, ulubione i ustawienia zostają na Twoim urządzeniu. Pliki z muzyką nie są wysyłane ani zmieniane.

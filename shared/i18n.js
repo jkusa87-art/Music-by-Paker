@@ -5,7 +5,7 @@
   else root.PakerI18n = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   const NAMES = {"pl": "Polski", "en": "English", "de": "Deutsch", "fr": "Français", "es": "Español", "it": "Italiano", "pt": "Português", "nl": "Nederlands", "cs": "Čeština", "sk": "Slovenčina", "uk": "Українська", "ru": "Русский", "tr": "Türkçe", "zh": "中文"};
-  const APP_NAMES = {"pl": "Muzyka by Paker", "en": "Music by Paker", "de": "Musik by Paker", "fr": "Musique by Paker", "es": "Música by Paker", "it": "Musica by Paker", "pt": "Música by Paker", "nl": "Muziek by Paker", "cs": "Hudba by Paker", "sk": "Hudba by Paker", "uk": "Музика by Paker", "ru": "Музыка by Paker", "tr": "Müzik by Paker", "zh": "音乐 by Paker"};
+  const APP_NAMES = {"pl": "Cała Twoja Muzyka by Paker", "en": "All Your Music by Paker", "de": "Ihre ganze Musik by Paker", "fr": "Toute votre musique by Paker", "es": "Toda tu música by Paker", "it": "Tutta la tua musica by Paker", "pt": "Toda a sua música by Paker", "nl": "Al uw muziek by Paker", "cs": "Všechna vaše hudba by Paker", "sk": "Všetka vaša hudba by Paker", "uk": "Уся ваша музика by Paker", "ru": "Вся ваша музыка by Paker", "tr": "Tüm Müziğiniz by Paker", "zh": "您的全部音乐 by Paker"};
   const CODES = ["en", "de", "fr", "es", "it", "pt", "nl", "cs", "sk", "uk", "ru", "tr", "zh"];
   const D = {
 "Serwisy": [

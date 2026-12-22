@@ -1,8 +1,8 @@
 {
   "name": "music-by-paker",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "private": true,
-  "description": "Muzyka by Paker — serwisy muzyczne i własne pliki w jednym programie",
+  "description": "Cała Twoja Muzyka by Paker — serwisy muzyczne i własne pliki w jednym programie",
   "main": "main.js",
   "author": "PakerSoft (https://pakersoft.com)",
   "homepage": "https://pakersoft.com",

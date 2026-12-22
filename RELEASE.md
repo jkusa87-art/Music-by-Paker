@@ -1,5 +1,6 @@
-## Muzyka by Paker 0.2.1
+## Cała Twoja Muzyka by Paker 0.3.0
 
-Nowy przycisk „Prześlij uwagi” na dolnym pasku. Otwiera Centrum zgłoszeń PakerSoft, a wiadomość trafia na pakersoft@gmail.com.
+- Nowa nazwa: **Cała Twoja Muzyka** (wcześniej Muzyka by Paker), po angielsku **All Your Music**. Nazwa jest przetłumaczona na 14 języków. Ustawienia, ulubione i logowania zostają.
+- Odinstalowanie usuwa też skróty do programu z pulpitu i menu Start.
 
-New “Send feedback” button in the bottom bar. It opens the PakerSoft Feedback Center, and the message goes to pakersoft@gmail.com.
+New name: **All Your Music by Paker** (formerly Music by Paker), translated into 14 languages. Your settings, favourites and sign-ins stay. Uninstalling also removes shortcuts from the desktop and Start menu.

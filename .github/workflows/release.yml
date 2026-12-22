@@ -33,8 +33,10 @@ jobs:
       - name: Odinstalowanie
         if: always()
         run: |
+          $ws = New-Object -ComObject WScript.Shell; $lnk = Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) 'Muzyka test.lnk'; $k = $ws.CreateShortcut($lnk); $k.TargetPath = 'C:\Program Files\Music by Paker\Music by Paker.exe'; $k.Save()
           Start-Sleep 3; Start-Process 'C:\Program Files\Music by Paker\Odinstaluj.exe' /S -Wait; Start-Sleep 12
           if (Test-Path 'C:\Program Files\Music by Paker\Music by Paker.exe') { throw 'program został po odinstalowaniu' }
+          if (Test-Path $lnk) { throw 'skrót został na pulpicie' }
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: muzyka-windows, path: "Music-Windows.exe\nshots/*.png", if-no-files-found: error }
@@ -76,4 +78,4 @@ jobs:
           if gh release view "v$v" >/dev/null 2>&1; then echo "v$v już istnieje"; exit 1; fi
           zip -j -9 Music-Windows.zip Music-Windows.exe
           sha256sum Music-Windows.exe Music-Windows.zip Music-Linux.AppImage > SHA256SUMS.txt
-          gh release create "v$v" Music-Windows.exe Music-Windows.zip Music-Linux.AppImage SHA256SUMS.txt --target "$GITHUB_SHA" --title "Muzyka by Paker $v" --notes-file RELEASE.md
+          gh release create "v$v" Music-Windows.exe Music-Windows.zip Music-Linux.AppImage SHA256SUMS.txt --target "$GITHUB_SHA" --title "All Your Music by Paker $v" --notes-file RELEASE.md

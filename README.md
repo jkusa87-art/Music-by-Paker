@@ -1,4 +1,4 @@
-# Muzyka by Paker
+# Cała Twoja Muzyka by Paker
 
 **Twoja muzyka w jednym miejscu.** Windows i Linux. [Pobierz najnowsze wydanie](https://github.com/jkusa87-art/Music-by-Paker/releases/latest)
 
