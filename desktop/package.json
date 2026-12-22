@@ -1,6 +1,6 @@
 {
   "name": "music-by-paker",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "description": "Cała Twoja Muzyka by Paker — serwisy muzyczne i własne pliki w jednym programie",
   "main": "main.js",
