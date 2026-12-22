@@ -103,7 +103,7 @@ class MainActivity : Activity() {
         super.onStart()
         val f = MediaController.Builder(this, SessionToken(this, ComponentName(this, MusicService::class.java))).buildAsync(); link = f
         f.addListener({
-            val c = try { f.get() } catch (_: Exception) { return@addListener }
+            val c = try { f.get() } catch (e: Exception) { if (link === f) android.util.Log.e("PakerMusic", "Player connection failed", e); return@addListener }
             if (link !== f) return@addListener
             player = c
             c.addListener(object : Player.Listener {

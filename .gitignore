@@ -6,3 +6,4 @@ desktop/installer/uninstall-files.nsh
 dist-web/
 android/.gradle/
 android/app/build/
+shots/
