@@ -70,6 +70,8 @@ class MainActivity : Activity() {
                 } ?: return WebResourceResponse("text/plain", "utf-8", 404, "Not Found", emptyMap(), java.io.ByteArrayInputStream(ByteArray(0)))
                 return WebResourceResponse(if (p.contains("/cover/")) "image/jpeg" else "application/octet-stream", null, 200, "OK", mapOf("Cache-Control" to "max-age=3600"), body)
             }
+            // system zamknął silnik strony (np. brak pamięci): otwórz okno od nowa, muzyka gra dalej w usłudze
+            override fun onRenderProcessGone(view: WebView, d: android.webkit.RenderProcessGoneDetail): Boolean { android.util.Log.w("PakerMusic", "Renderer gone, crash=" + d.didCrash()); ui.post { if (!isDestroyed) recreate() }; return true }
             override fun shouldOverrideUrlLoading(view: WebView, r: WebResourceRequest): Boolean {
                 if (r.url.toString() == PAGE) return false
                 if (r.isForMainFrame && r.hasGesture()) open(r.url.toString())

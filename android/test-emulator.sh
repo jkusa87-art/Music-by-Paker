@@ -7,6 +7,7 @@ i=0; for n in Pierwszy Drugi; do i=$((i+1)); ffmpeg -v error -y -f lavfi -i "sin
 adb shell mkdir -p /sdcard/Music; adb push /tmp/Pierwszy.mp3 /tmp/Drugi.mp3 /sdcard/Music/ >/dev/null
 for n in 1 2 3 4 5 6; do adb shell content call --uri content://media/ --method scan_volume --arg external_primary >/dev/null || true; sleep 3; adb shell content query --uri content://media/external/audio/media --projection title:is_music > /tmp/q.txt || true; [[ $(grep -c utwor /tmp/q.txt) == 2 ]] && break; done
 cat /tmp/q.txt
+why() { look blad; adb logcat -d -b all | grep -iE "jkusa87art|PakerMusic|chromium|AndroidRuntime|DEBUG  |lowmemory|am_(kill|proc_died|crash|anr)|finish" | tail -90 | cut -c1-300; }
 dump() { adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1 || true; adb pull /sdcard/u.xml /tmp/u.xml >/dev/null 2>&1 || true; }
 spot() { python3 -I -c '
 import re, sys
@@ -16,7 +17,7 @@ for m in re.finditer(r"<node [^>]*>", open("/tmp/u.xml", encoding="utf-8").read(
         a = [int(x) for x in re.search(r"bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"", s).groups()]
         if a[2] > a[0] and a[3] > a[1]: print((a[0] + a[2]) // 2, (a[1] + a[3]) // 2); sys.exit(0)
 sys.exit(1)' "$1"; }
-tap() { for n in $(seq 1 15); do dump; if p=$(spot "$1"); then adb shell input tap $p; return 0; fi; sleep 2; done; echo "Nie widać: $1"; cat /tmp/u.xml; adb logcat -d -s PakerMusic:V chromium:V AndroidRuntime:E | tail -40; exit 1; }
+tap() { for n in $(seq 1 15); do dump; if p=$(spot "$1"); then adb shell input tap $p; return 0; fi; sleep 2; done; echo "Nie widać: $1"; why; exit 1; }
 # podgląd ekranu w dzienniku, bo z emulatora nic innego nie zostaje
 look() { adb exec-out screencap -p > /tmp/s.png || true; ffmpeg -v error -y -i /tmp/s.png -vf scale=240:-1 -q:v 12 /tmp/s.jpg || true; echo "EKRAN $1 $(base64 -w0 /tmp/s.jpg)"; }
 adb logcat -c
@@ -25,7 +26,7 @@ tap '^Songs'; tap '^Allow\|'; sleep 2; tap '(?i)^(allow|while using the app)\|'
 for n in $(seq 1 10); do dump; spot '^Pierwszy utwor' >/dev/null && break; sleep 2; done; sleep 3 # lista ustawia się na nowo po zgodzie
 look lista; tap '^Pierwszy utwor'; sleep 3; look po_dotknieciu
 log() { adb logcat -d -s PakerMusic:V > /tmp/m.log; }
-for n in $(seq 1 15); do sleep 2; log; grep -q 'Playing m' /tmp/m.log && break; done; cat /tmp/m.log; grep -q 'Playing m' /tmp/m.log || { adb logcat -d | grep -iE 'paker|chromium|media3|exoplayer|AndroidRuntime' | tail -60; dump; cat /tmp/u.xml; exit 1; }
+for n in $(seq 1 15); do sleep 2; log; grep -q 'Playing m' /tmp/m.log && break; done; cat /tmp/m.log; grep -q 'Playing m' /tmp/m.log || { why; exit 1; }
 adb shell input keyevent HOME; sleep 2
 adb shell dumpsys activity services "$pkg" > /tmp/s.txt; grep -q 'isForeground=true' /tmp/s.txt || { cat /tmp/s.txt; echo 'Usługa nie działa na pierwszym planie'; exit 1; }
 adb shell dumpsys media_session | grep -A12 "$pkg" | grep -E 'state=|description=' | head -4
