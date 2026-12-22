@@ -2,8 +2,8 @@
 
 **Twoja muzyka w jednym miejscu.** Windows i Linux. [Pobierz najnowsze wydanie](https://github.com/jkusa87-art/Music-by-Paker/releases/latest)
 
-- **Serwisy:** YouTube Music, Spotify, TIDAL, Deezer, SoundCloud i Apple Music na ich własnych stronach. Każde okno ma osobną, zapamiętaną sesję.
-- **Własne pliki:** MP3, FLAC, M4A, AAC, OGG, Opus, WAV; tagi, okładki, albumy, wykonawcy, ulubione, korektor, timer snu, miniodtwarzacz, klawisze multimedialne.
+- **Serwisy:** YouTube Music, Spotify, TIDAL, Deezer, SoundCloud, Apple Music, Amazon Music, Qobuz i Bandcamp na ich własnych stronach. Każde okno ma osobną, zapamiętaną sesję.
+- **Własne pliki:** MP3, FLAC, M4A, AAC, OGG, Opus, WAV; tagi, okładki, albumy, wykonawcy, ulubione, korektor, timer snu, miniodtwarzacz, listy odtwarzania (M3U), teksty utworów (LRC i tagi), wyrównanie głośności (ReplayGain), praca w zasobniku, klawisze multimedialne.
 - Włączenie muzyki w jednym oknie programu zatrzymuje pozostałe. Nie dotyczy to okien przeglądarki Edge.
 - Bez API serwisów, bez blokowania reklam i bez pobierania.
 

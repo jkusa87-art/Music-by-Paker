@@ -7,6 +7,9 @@ const SERVICES = Object.freeze({
   deezer: { url: 'https://www.deezer.com/', hosts: ['deezer.com'], drm: false },
   soundcloud: { url: 'https://soundcloud.com/', hosts: ['soundcloud.com'], drm: false },
   apple: { url: 'https://music.apple.com/', hosts: ['music.apple.com'], drm: true },
+  amazon: { url: 'https://music.amazon.com/', hosts: 'com pl de fr es it nl se be ie co.uk ca com.br com.mx com.au co.jp in com.tr'.split(' ').map(d => 'amazon.' + d), drm: true },
+  qobuz: { url: 'https://play.qobuz.com/', hosts: ['qobuz.com'], drm: false },
+  bandcamp: { url: 'https://bandcamp.com/', hosts: ['bandcamp.com'], drm: false },
 });
 // Strony logowania używane przez serwisy (dokładne hosty, bez poddomen).
 const LOGIN = new Set(['accounts.google.com', 'accounts.youtube.com', 'consent.youtube.com', 'consent.google.com', 'myaccount.google.com',

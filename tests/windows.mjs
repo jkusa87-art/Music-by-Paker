@@ -11,7 +11,19 @@ ok('biblioteka', +(await pg.textContent('#cnt')) === 4);
 for (let i = 0; i < 4; i++) { await pg.locator('.st').nth(i).click(); await w(2500); const t = await pg.evaluate(() => [document.querySelector('.now b').textContent, document.querySelector('#a').textContent, document.querySelector('#toast').hidden]); ok('odtwarzanie ' + t, t[1] !== '0:00' && t[2]); }
 await pg.screenshot({ path: 'shots/utwory.png' });
 await pg.click('[data-a=mini]'); await w(1200); ok('mini', await pg.evaluate(() => innerWidth) < 600); await pg.click('[data-a=mini]'); await w(1200); ok('powrót', await pg.evaluate(() => innerWidth) > 800);
-await w(20000); info('serwisy', (await pg.evaluate(() => window.paker.info())).services);
-await pg.click('[data-k=svc]'); await pg.click('.go[data-id=ytmusic]'); await w(15000);
+// listy odtwarzania i teksty
+await pg.locator('[data-a=addl]').nth(1).click(); await pg.fill('#nln', 'Moja lista'); await pg.press('#nln', 'Enter'); await w(400);
+await pg.locator('[data-a=addl]').nth(0).click(); await pg.click('[data-a=putl]'); await w(400);
+await pg.click('[data-k=lst]'); await w(400); ok('lista utworzona', await pg.locator('[data-a=grp]').count() === 1); await pg.click('[data-a=grp]'); await w(400);
+ok('dwa utwory na liście w kolejności dodania', String(await pg.locator('#grid .st b').allTextContents()) === 'Test m4a,Test flac');
+await pg.screenshot({ path: 'shots/lista.png' }); await pg.locator('[data-a=rml]').first().click(); await w(300); ok('usunięcie z listy', await pg.locator('#grid .st').count() === 1);
+await pg.click('[data-k=trk]'); await w(300); await pg.locator('.st', { hasText: 'Test mp3' }).click(); await w(2500); await pg.click('[data-a=lyr]'); await w(1500);
+ok('tekst podąża za muzyką', /druga|trzecia/.test(await pg.locator('.lyr .on').textContent().catch(() => ''))); await pg.screenshot({ path: 'shots/tekst.png' }); await pg.keyboard.press('Escape');
+await pg.click('[data-a=about]'); await w(300); info('zasobnik', await pg.locator('#try').count()); await pg.screenshot({ path: 'shots/oprogramie.png' }); await pg.keyboard.press('Escape');
+await w(20000); const inf = await pg.evaluate(() => window.paker.info()); info('serwisy', inf.services); info('ikony', Object.keys(inf.icons));
+await pg.click('[data-k=svc]'); await w(1000); ok('dziewięć serwisów', await pg.locator('.sv').count() === 9);
+ok('ikony się wyświetlają', await pg.evaluate(() => [...document.querySelectorAll('.sv img')].every(i => i.complete && i.naturalWidth > 0)));
+await pg.screenshot({ path: 'shots/serwisy.png' }); await pg.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); await w(400); await pg.screenshot({ path: 'shots/serwisy-jasny.png' });
+ await pg.click('.go[data-id=ytmusic]'); await w(15000);
 const y = c.pages().find(x => x !== pg); ok('okno YouTube Music', !!y); if (y) { info('adres', y.url().split('?')[0]); await y.screenshot({ path: 'shots/ytmusic.png' }).catch(() => {}); info('Widevine', await y.evaluate(async () => { try { const a = await navigator.requestMediaKeySystemAccess('com.widevine.alpha', [{ initDataTypes: ['cenc'], audioCapabilities: [{ contentType: 'audio/mp4;codecs="mp4a.40.2"' }] }]); await a.createMediaKeys(); return 'dostępny'; } catch (e) { return e.name; } }).catch(e => e.message)); }
 await b.close().catch(() => {}); p.kill(); console.log(bad ? 'NIEUDANE: ' + bad : 'WSZYSTKO OK'); process.exit(bad ? 1 : 0);

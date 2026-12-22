@@ -25,6 +25,14 @@ html.mini #player { flex: 1; border: 0; min-height: 0; } html.mini body { paddin
 @media (max-width: 860px) { .vol { display: none; } }
 .grid-sv[hidden] { display: none; }
 .logo img { padding: 0; object-fit: cover; }
+.sv .logo { width: 60px; height: 60px; border-radius: 14px; } .sv .logo img { object-fit: contain; }
+.st.trk { padding-right: 78px; } .st .pl { position: absolute; right: 40px; top: 50%; transform: translateY(-50%); width: 30px; height: 30px; } .st .pl svg { width: 18px; height: 18px; }
+.chk { display: flex; align-items: center; gap: 8px; padding: 0 18px 16px; color: var(--tx2); cursor: pointer; } .chk input { accent-color: var(--acc); width: 16px; height: 16px; flex: none; }
+.about .chk { justify-content: center; padding: 12px 0 0; }
+.tin { flex: 1 1 200px; min-width: 0; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--tx); font: inherit; }
+.lls { overflow: auto; padding: 2px 12px; max-height: 320px; } .lls .ci { width: 100%; } .lls .ci svg { width: 18px; height: 18px; flex: none; }
+.lyr { position: relative; overflow: auto; padding: 8px 18px 22px; min-height: 160px; max-height: 60vh; text-align: center; outline: none; } .lyr p { white-space: pre-line; margin: 0; line-height: 1.7; }
+.lyr button { display: block; width: 100%; border: 0; background: none; padding: 5px 8px; border-radius: 8px; cursor: pointer; font-size: 16px; color: var(--tx2); } .lyr button:hover { background: var(--card2); } .lyr button.on { color: var(--acc2); font-weight: 700; font-size: 18px; }
 #player .ic.on { color: var(--acc); }
 #player .ic.fav svg { fill: none; } #player .ic.fav.on svg { fill: var(--acc); }
 html.mini, html.mini body { overflow: hidden; height: 100%; }

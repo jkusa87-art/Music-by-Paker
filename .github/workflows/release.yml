@@ -26,6 +26,7 @@ jobs:
       - name: Uruchomienie
         run: |
           mkdir m | Out-Null; $i=0; foreach ($e in 'mp3','flac','m4a','ogg') { $i++; ffmpeg -v error -f lavfi -i "sine=frequency=$(300*$i):duration=60" -metadata title="Test $e" "m/$i.$e" }
+          [IO.File]::WriteAllText("$PWD\m\1.lrc", "[00:00.10]pierwsza linia`n[00:01.00]druga linia`n[00:04.00]trzecia linia")
           npm install --no-save playwright-core@1.56 --no-audit --no-fund
           node tests/windows.mjs 'C:\Program Files\Music by Paker\Music by Paker.exe' m
           if ($LASTEXITCODE) { throw 'test programu' }
@@ -54,10 +55,11 @@ jobs:
           (cd desktop && npm run dist)
           cp desktop/dist/Music-Linux.AppImage .
           mkdir m; i=0; for e in mp3 flac m4a ogg; do i=$((i+1)); ffmpeg -v error -f lavfi -i "sine=frequency=$((300*i)):duration=60" -metadata title="Test $e" m/$i.$e; done
+          printf '[00:00.10]pierwsza linia\n[00:01.00]druga linia\n[00:04.00]trzecia linia' > m/1.lrc
           npm install --no-save playwright-core@1.56 --no-audit --no-fund
           xvfb-run -a node tests/windows.mjs "$PWD/desktop/dist/linux-unpacked/Music by Paker" m
       - uses: actions/upload-artifact@v4
-        with: { name: muzyka-linux, path: Music-Linux.AppImage, if-no-files-found: error }
+        with: { name: muzyka-linux, path: "Music-Linux.AppImage\nshots/*.png", if-no-files-found: error }
   publish:
     needs: [windows, linux]
     if: startsWith(github.ref, 'refs/heads/wydaj-v') && github.event_name == 'push'

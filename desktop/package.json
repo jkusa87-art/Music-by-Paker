@@ -1,6 +1,6 @@
 {
   "name": "music-by-paker",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "private": true,
   "description": "Muzyka by Paker — serwisy muzyczne i własne pliki w jednym programie",
   "main": "main.js",
@@ -23,7 +23,7 @@
     "appId": "com.pakersoft.music",
     "productName": "Music by Paker",
     "executableName": "Music by Paker",
-    "files": ["main.js", "security.js", "guard.js", "library.js", "preload.js", "app/**/*", "icon.png"],
+    "files": ["main.js", "security.js", "guard.js", "icons.js", "library.js", "preload.js", "app/**/*", "icon.png"],
     "copyright": "Copyright © 2026 PakerSoft (pakersoft.com)",
     "electronVersion": "45.5.0",
     "electronDist": "node_modules/electron/dist",

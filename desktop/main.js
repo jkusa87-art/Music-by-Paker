@@ -2,16 +2,16 @@
    Okno główne pokazuje wspólny interfejs (app/) i odtwarza własne pliki. Serwisy działają na własnych stronach:
    w osobnym oknie programu albo – gdy strona wymaga DRM, a program nie ma podpisu VMP – w oknie przeglądarki Edge. */
 const electron = require('electron');
-const { app, BrowserWindow, ipcMain, Menu, shell, session, protocol, dialog } = electron;
+const { app, BrowserWindow, ipcMain, Menu, Tray, nativeImage, shell, session, protocol, dialog } = electron;
 const fs = require('fs'), path = require('path');
 const { Readable } = require('stream');
 const { spawn } = require('child_process');
-const S = require('./security'), L = require('./library'), { guard } = require('./guard');
+const S = require('./security'), L = require('./library'), { guard } = require('./guard'), { Icons } = require('./icons');
 const ORIGIN = 'paker-app://app', APP_URL = ORIGIN + '/index.html', ROOT = path.join(__dirname, 'app');
 protocol.registerSchemesAsPrivileged([{ scheme: 'paker-app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }]);
 
 let win = null, curLang = '', drmReady = false, mini = false, normal = null;
-const sites = new Map();
+const sites = new Map(); let icons = null, tray = null, quitting = false;
 const trusted = e => win && !win.isDestroyed() && e.sender === win.webContents && e.senderFrame === win.webContents.mainFrame && e.senderFrame.url === APP_URL;
 const send = (n, v) => { if (win && !win.isDestroyed()) win.webContents.send(n, v); };
 const I = () => require('./app/i18n.js');
@@ -34,6 +34,7 @@ function serve(req) {
   const u = new URL(req.url); if (u.host !== 'app' || req.method !== 'GET') return new Response(null, { status: 404 });
   let m;
   if ((m = /^\/track\/([0-9a-f]{16})$/.exec(u.pathname))) { const t = byId.get(m[1]); return t ? sendFile(t.path, L.mime(t.path), req) : new Response(null, { status: 404 }); }
+  if ((m = /^\/icon\/([a-z]+)$/.exec(u.pathname))) { const i = icons.read(m[1]); return i ? new Response(i.body, { headers: { 'Content-Type': i.type, 'X-Content-Type-Options': 'nosniff' } }) : new Response(null, { status: 404 }); }
   if ((m = /^\/cover\/([0-9a-f]{20})$/.exec(u.pathname))) return sendFile(path.join(covers(), m[1]), 'image/jpeg', req);
   if ((m = /^\/([a-z0-9.-]+)$/.exec(u.pathname)) && !m[1].includes('..') && TYPES[path.extname(m[1])]) return sendFile(path.join(ROOT, m[1]), TYPES[path.extname(m[1])], req);
   return new Response(null, { status: 404 });
@@ -93,9 +94,36 @@ function openApp(id) {
     const nav = w.webContents.navigationHistory;
     if (k.type === 'keyDown' && k.alt && k.key === 'ArrowLeft' && nav.canGoBack()) { nav.goBack(); e.preventDefault(); }
   });
+  w.webContents.on('page-favicon-updated', (e, urls) => icons.fromPage(id, urls));
   w.on('closed', () => sites.delete(id));
   sites.set(id, w);
   w.loadURL(S.service(id).url).catch(() => {});
+}
+
+/* ---------- ustawienia i zasobnik ---------- */
+let conf = { tray: false };
+const confFile = () => path.join(app.getPath('userData'), 'settings.json');
+function loadConf() { try { conf.tray = JSON.parse(fs.readFileSync(confFile(), 'utf8')).tray === true; } catch { /* domyślne */ } }
+function setTray(on) { conf.tray = !!on; try { fs.writeFileSync(confFile(), JSON.stringify(conf)); } catch { /* brak zapisu */ } trayMenu(); sendInfo(); }
+const info = () => ({ version: app.getVersion(), tray: conf.tray, hasTray: !!tray, icons: icons.list(), services: Object.fromEntries(Object.keys(S.SERVICES).map(id => [id, howOpen(id)])) });
+const sendInfo = () => send('info', info());
+function showWin() { if (!win) return; if (win.isMinimized()) win.restore(); win.show(); win.focus(); }
+function playPause() {
+  const loud = [...sites.values()].some(w => !w.isDestroyed() && w.webContents.isCurrentlyAudible());
+  if (loud) pauseSites(); else send('cmd', 'play');
+}
+function trayMenu() {
+  if (!tray) return; const T = I().translator(lang());
+  tray.setToolTip(appTitle());
+  tray.setContextMenu(Menu.buildFromTemplate([
+    { label: T('Odtwórz') + ' / ' + T('Pauza'), click: playPause }, { label: T('Poprzedni'), click: () => send('cmd', 'prev') }, { label: T('Następny'), click: () => send('cmd', 'next') }, { type: 'separator' },
+    { label: T('Pokaż program'), click: showWin }, { label: T('Po zamknięciu okna graj dalej w zasobniku'), type: 'checkbox', checked: conf.tray, click: i => setTray(i.checked) }, { type: 'separator' },
+    { label: T('Zakończ'), click: () => { quitting = true; app.quit(); } },
+  ]));
+}
+function makeTray() {
+  try { tray = new Tray(nativeImage.createFromPath(path.join(__dirname, 'icon.png')).resize({ width: 32, height: 32, quality: 'best' })); tray.on('click', showWin); trayMenu(); }
+  catch { tray = null; }
 }
 
 /* ---------- okno ---------- */
@@ -113,6 +141,7 @@ function createWindow() {
   win.on('page-title-updated', e => e.preventDefault());
   win.webContents.setWindowOpenHandler(({ url }) => { if (S.httpsUrl(url)) shell.openExternal(url).catch(() => {}); return { action: 'deny' }; });
   win.webContents.on('will-navigate', (e, u) => { if (u !== APP_URL) e.preventDefault(); });
+  win.on('close', e => { if (conf.tray && tray && !quitting) { e.preventDefault(); win.hide(); } });
   win.on('closed', () => { win = null; for (const w of [...sites.values()]) if (!w.isDestroyed()) w.destroy(); app.quit(); });
   win.loadURL(APP_URL);
 }
@@ -120,11 +149,30 @@ function createWindow() {
 Menu.setApplicationMenu(null);
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
-  app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+  app.on('second-instance', showWin);
+  app.on('before-quit', () => { quitting = true; });
   const handle = (n, fn) => ipcMain.handle(n, (e, ...a) => (trusted(e) ? fn(...a) : null));
-  handle('info', () => ({ version: app.getVersion(), services: Object.fromEntries(Object.keys(S.SERVICES).map(id => [id, howOpen(id)])) }));
+  handle('info', info);
+  handle('setTray', on => setTray(on));
+  handle('lyrics', id => { const t = byId.get(id); return t ? L.lyrics(t.path) : null; });
+  handle('importList', async () => {
+    const r = await dialog.showOpenDialog(win, { properties: ['openFile'], defaultPath: app.getPath('music'), filters: [{ name: 'M3U', extensions: ['m3u', 'm3u8'] }] });
+    if (r.canceled) return null;
+    try {
+      const f = r.filePaths[0]; if (fs.statSync(f).size > 20e6) return null;
+      const key = p => (process.platform === 'win32' ? p.toLowerCase() : p), by = new Map(lib.tracks.map(t => [key(t.path), t.id])), all = L.readM3u(fs.readFileSync(f), path.dirname(f));
+      const ids = [...new Set(all.map(p => by.get(key(p))).filter(Boolean))];
+      return { name: path.basename(f, path.extname(f)), ids, missing: all.filter(p => !by.has(key(p))).length };
+    } catch { return null; }
+  });
+  handle('exportList', async (name, ids) => {
+    const list = ids.map(i => byId.get(i)).filter(Boolean);
+    const r = await dialog.showSaveDialog(win, { defaultPath: path.join(app.getPath('music'), name.replace(/[\\/:*?"<>|\x00-\x1f]/g, ' ').trim().slice(0, 80) + '.m3u8'), filters: [{ name: 'M3U8', extensions: ['m3u8'] }] });
+    if (r.canceled || !r.filePath) return false;
+    try { fs.writeFileSync(r.filePath, L.writeM3u(list)); return true; } catch { return false; }
+  });
   handle('openUrl', u => { if (S.httpsUrl(u)) shell.openExternal(u).catch(() => {}); });
-  handle('setLang', l => { if (I().NAMES[l]) { curLang = l; win.setTitle(appTitle()); } });
+  handle('setLang', l => { if (I().NAMES[l]) { curLang = l; win.setTitle(appTitle()); trayMenu(); } });
   handle('lib', () => libView());
   handle('addFolder', async () => {
     const r = await dialog.showOpenDialog(win, { properties: ['openDirectory', 'multiSelections'], defaultPath: app.getPath('music') });
@@ -143,8 +191,10 @@ else {
     protocol.handle('paker-app', serve);
     session.defaultSession.setPermissionRequestHandler((wc, p, cb) => cb(false));
     session.defaultSession.setPermissionCheckHandler(() => false);
-    loadLib(); createWindow(); if (lib.folders.length) rescan();
-    try { await electron.components.whenReady(); drmReady = true; } catch { drmReady = false; }
+    const ises = session.fromPartition('icons'); ises.setUserAgent(ises.getUserAgent().replace(/\s?Electron\/\S+/, '').replace(/\s?music-by-paker\/\S+/i, ''));
+    icons = new Icons(path.join(app.getPath('userData'), 'icons'), (u, o) => ises.fetch(u, o), () => sendInfo());
+    loadConf(); makeTray(); loadLib(); createWindow(); icons.refresh(); if (lib.folders.length) rescan();
+    try { await electron.components.whenReady(); drmReady = true; sendInfo(); } catch { drmReady = false; }
   });
   app.on('window-all-closed', () => app.quit());
 }

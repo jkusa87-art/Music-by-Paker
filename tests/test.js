@@ -17,5 +17,18 @@ for (const u of ['https://accounts.google.evil.io/', 'https://accounts.google.pl
   const a = t.find(x => x.title === 'Pieśń'); assert.equal(a.artist, 'Łąka'); assert.equal(a.no, 3); assert.equal(a.dur, 2); assert(fs.existsSync(path.join(d, 'c', a.cover)));
   assert(t.some(x => x.title === 'bez tagów') && t.some(x => x.title === 'zepsuty')); assert(!('path' in L.pub(a)));
   const again = await L.scan([path.join(d, 'm')], t, path.join(d, 'c')); assert(again.every(x => t.includes(x)), 'niezmienione pliki nie są czytane ponownie');
+  // teksty, listy M3U i wyrównanie głośności
+  assert.deepEqual(L.parseLrc('[ar:x]\n[offset:500]\n[00:02.50][00:10]Raz\n[00:01.5]<00:01.6>Dwa').sync, [{ t: 1, x: 'Dwa' }, { t: 2, x: 'Raz' }, { t: 9.5, x: 'Raz' }]);
+  assert.deepEqual(L.parseLrc('Zwykły\ntekst'), { text: 'Zwykły\ntekst' });
+  fs.writeFileSync(path.join(m, 'a.lrc'), Buffer.from([0x5b, 0x30, 0x30, 0x3a, 0x30, 0x31, 0x5d, 0xb3, 0xb9, 0x6b, 0x61])); assert.deepEqual(await L.lyrics(a.path), { sync: [{ t: 1, x: 'łąka' }] });
+  execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'sine=440:d=1', '-metadata', 'lyrics=Tekst w tagu', '-metadata', 'REPLAYGAIN_TRACK_GAIN=-6.50 dB', '-metadata', 'REPLAYGAIN_TRACK_PEAK=0.9', path.join(m, 'g.flac')]);
+  const g = (await L.scan([path.join(d, 'm')], [], path.join(d, 'c'))).find(x => x.title === 'g'); assert.equal(g.gain, -6.5); assert.deepEqual(await L.lyrics(g.path), { text: 'Tekst w tagu' }); assert.equal(await L.lyrics(path.join(m, 'zepsuty.mp3')), null);
+  const l = L.readM3u(Buffer.from(L.writeM3u([a, g])), d); assert.deepEqual(l, [a.path, g.path]); assert.deepEqual(L.readM3u(Buffer.from('\ufeff#EXTM3U\nm/x.mp3\nhttps://x/y.mp3\n'), d), [path.join(d, 'm', 'x.mp3')]);
+  // ikony serwisów: wybór najlepszej, odrzucenie nieobrazu, zapis
+  const { Icons, find } = require('../desktop/icons'), png = fs.readFileSync(cover);
+  assert.deepEqual(find('<link rel="icon" href="/m.png" sizes="32x32"><link href=//cdn.x.io/d.png rel=apple-touch-icon><link rel=icon href="http://zle/a.png"><link rel=stylesheet href=/a.css>', 'https://x.io/a/'), ['https://cdn.x.io/d.png', 'https://x.io/m.png', 'https://x.io/apple-touch-icon.png', 'https://x.io/favicon.ico']);
+  let zm = 0; const asked = [], ic = new Icons(path.join(d, 'i'), async u => { asked.push(u); return new Response(u.endsWith('ok.png') ? png : u.includes('spotify') ? '<link rel="apple-touch-icon" href="/zle.png"><link rel="icon" href="/ok.png">' : 'x', { status: u.includes('spotify') ? 200 : 404 }); }, () => zm++);
+  await ic.refresh(); assert.deepEqual(Object.keys(ic.list()), ['spotify']); assert.equal(ic.read('spotify').type, 'image/png'); assert.equal(ic.read('tidal'), null); assert.equal(ic.read('../x'), null); assert.equal(zm, 1);
+  const n = asked.length; await ic.refresh(); assert(!asked.slice(n).some(u => u.includes('spotify')), 'świeża ikona nie jest pobierana ponownie');
   fs.rmSync(d, { recursive: true }); console.log('Testy: OK');
 })();
