@@ -15,7 +15,7 @@
 
 **Spotify, YouTube Music, TIDAL i muzyka z dysku w jednym programie.**
 
-YouTube Music, Spotify, TIDAL, Deezer, SoundCloud, Apple Music, Amazon Music, Qobuz, Bandcamp. Serwisy muzyczne w osobnych oknach oraz odtwarzacz własnych plików z albumami, wykonawcami i korektorem. Logujesz się na stronie serwisu. Program nie odczytuje hasła.
+YouTube Music, Spotify, TIDAL, Deezer, SoundCloud, Apple Music, Amazon Music, Qobuz, Bandcamp. Program otwiera się na YouTube Music i gra bez logowania, a pozostałe serwisy są pod ręką. Do tego odtwarzacz własnych plików z albumami, wykonawcami i korektorem. Logujesz się na stronie serwisu. Program nie odczytuje hasła.
 
 ## 📥 Pobierz
 
