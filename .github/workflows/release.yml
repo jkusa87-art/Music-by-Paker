@@ -105,7 +105,10 @@ jobs:
           if [[ -n "$KS" && -n "$PAKER_KS_PASS" ]]; then
             umask 077; printf '%s' "$KS" | base64 -d > "$RUNNER_TEMP/paker.keystore"
             echo "PAKER_KS_FILE=$RUNNER_TEMP/paker.keystore" >> "$GITHUB_ENV"; echo "PAKER_KS_PASS=$PAKER_KS_PASS" >> "$GITHUB_ENV"; echo 'Klucz Paker: jest'; echo signed=true >> "$GITHUB_OUTPUT"
-          else echo '::warning::Klucz Paker: BRAK w sekretach repozytorium – APK z kluczem testowym nie zostanie wydany'; echo signed=false >> "$GITHUB_OUTPUT"; fi
+          else
+            # tylko nazwy brakujących sekretów, nigdy ich treść
+            [[ -n "$KS" ]] || echo '::warning::Pusty sekret ANDROID_KEYSTORE_BASE64'; [[ -n "$PAKER_KS_PASS" ]] || echo '::warning::Pusty sekret ANDROID_KEYSTORE_PASSWORD'
+            echo '::warning::Klucz Paker: BRAK w sekretach repozytorium – APK z kluczem testowym nie zostanie wydany'; echo signed=false >> "$GITHUB_OUTPUT"; fi
       - name: Budowanie APK
         run: |
           set -euo pipefail
