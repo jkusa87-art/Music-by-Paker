@@ -4,6 +4,7 @@
 const electron = require('electron');
 const { app, BrowserWindow, WebContentsView, ipcMain, Menu, Tray, nativeImage, shell, session, protocol, dialog } = electron;
 const fs = require('fs'), path = require('path');
+const saveDir = require('./paker-folder')('Cała Twoja Muzyka', 'All Your Music'); // Pobrane/Paker/<nazwa>, do zmiany w ustawieniach
 const { Readable } = require('stream');
 const { spawn } = require('child_process');
 const S = require('./security'), L = require('./library'), { guard } = require('./guard'), { Icons } = require('./icons'), { AdBlock } = require('./adblock');
@@ -201,7 +202,7 @@ else {
   });
   handle('exportList', async (name, ids) => {
     const list = ids.map(i => byId.get(i)).filter(Boolean);
-    const r = await dialog.showSaveDialog(win, { defaultPath: path.join(app.getPath('music'), name.replace(/[\\/:*?"<>|\x00-\x1f]/g, ' ').trim().slice(0, 80) + '.m3u8'), filters: [{ name: 'M3U8', extensions: ['m3u8'] }] });
+    const r = await dialog.showSaveDialog(win, { defaultPath: path.join(saveDir(), name.replace(/[\\/:*?"<>|\x00-\x1f]/g, ' ').trim().slice(0, 80) + '.m3u8'), filters: [{ name: 'M3U8', extensions: ['m3u8'] }] });
     if (r.canceled || !r.filePath) return false;
     try { fs.writeFileSync(r.filePath, L.writeM3u(list)); return true; } catch { return false; }
   });

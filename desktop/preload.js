@@ -8,3 +8,4 @@ contextBridge.exposeInMainWorld('paker', {
   lyrics: id => call('lyrics', String(id)), importList: () => call('importList'), exportList: (name, ids) => call('exportList', String(name), [].concat(ids).map(String)), setTray: on => call('setTray', !!on), setAdblock: on => call('setAdblock', !!on),
   on: (name, cb) => { if (['lib', 'scan', 'pause', 'cmd', 'info', 'svc'].includes(name)) ipcRenderer.on(name, (e, v) => cb(v)); },
 });
+contextBridge.exposeInMainWorld('pakerFolder', (a) => ipcRenderer.invoke('paker-folder', a));
