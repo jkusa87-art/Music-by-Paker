@@ -7,7 +7,7 @@
   <a href="https://github.com/jkusa87-art/Music-by-Paker/releases/latest"><img src="https://img.shields.io/github/v/release/jkusa87-art/Music-by-Paker?label=download&style=for-the-badge&color=f08a24" alt="Latest version"></a>
   <a href="https://github.com/jkusa87-art/Music-by-Paker/releases"><img src="https://img.shields.io/github/downloads/jkusa87-art/Music-by-Paker/total?label=downloads&style=for-the-badge" alt="Downloads"></a>
   <a href="LICENSE.txt"><img src="https://img.shields.io/badge/license-GPL%20v3-green?style=for-the-badge" alt="GPL v3"></a>
-  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux-blue?style=for-the-badge" alt="Windows | Linux">
+  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Android%20%7C%20Linux-blue?style=for-the-badge" alt="Windows | Android | Linux">
   <a href="https://pakersoft.com/?app=music"><img src="https://img.shields.io/badge/website-pakersoft.com-c2410c?style=for-the-badge" alt="pakersoft.com"></a>
 </p>
 
@@ -25,6 +25,7 @@ Always the latest version. Free, no account needed.
 |---|---|
 | **Windows 10 and 11** | [`Music-Windows.exe`](https://github.com/jkusa87-art/Music-by-Paker/releases/latest/download/Music-Windows.exe) |
 | **Windows 10 and 11** | [`Music-Windows.zip`](https://github.com/jkusa87-art/Music-by-Paker/releases/latest/download/Music-Windows.zip) |
+| **Android** | [`Music-Android.apk`](https://github.com/jkusa87-art/Music-by-Paker/releases/latest/download/Music-Android.apk) |
 | **Linux** | [`Music-Linux.AppImage`](https://github.com/jkusa87-art/Music-by-Paker/releases/latest/download/Music-Linux.AppImage) |
 
 Windows may show a SmartScreen warning because the files have no paid digital signature. Checksums are in `SHA256SUMS.txt` next to the release.
