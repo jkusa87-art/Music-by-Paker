@@ -4,7 +4,7 @@
 const electron = require('electron');
 const { app, BrowserWindow, WebContentsView, ipcMain, Menu, Tray, nativeImage, shell, session, protocol, dialog } = electron;
 const fs = require('fs'), path = require('path');
-const saveDir = require('./paker-folder')('Cała Twoja Muzyka', 'All Your Music'); // Pobrane/Paker/<nazwa>, do zmiany w ustawieniach
+const saveDir = require('./paker-folder')('Cała Twoja Muzyka', 'All Your Music'); // Pulpit/Paker/<nazwa>, do zmiany w ustawieniach
 const { Readable } = require('stream');
 const { spawn } = require('child_process');
 const S = require('./security'), L = require('./library'), { guard } = require('./guard'), { Icons } = require('./icons'), { AdBlock } = require('./adblock');
