@@ -15,7 +15,7 @@
 
 **Spotify, YouTube Music, TIDAL and your own files in one app.**
 
-YouTube Music, Spotify, TIDAL, Deezer, SoundCloud, Apple Music, Amazon Music, Qobuz, Bandcamp. Music services in their own windows and a player for your own files, with albums, artists and an equaliser. You sign in on the service’s own page. The program does not read your password.
+YouTube Music, Spotify, TIDAL, Deezer, SoundCloud, Apple Music, Amazon Music, Qobuz, Bandcamp. The program opens on YouTube Music and plays without signing in, with the other services close at hand. There is also a player for your own files, with albums, artists and an equaliser. You sign in on the service’s own page. The program does not read your password.
 
 ## 📥 Download
 
