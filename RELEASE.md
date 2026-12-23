@@ -1,5 +1,5 @@
-## Cała Twoja Muzyka by Paker 0.4.1
+## Cała Twoja Muzyka by Paker 0.4.2
 
-Okno ustawień wygląda tak samo we wszystkich programach Paker: „System”, „Jasny”, „Ciemny”, a pod nimi „Język systemu” (domyślnie) i 14 języków z flagami. Napisy nie są ucinane.
+Nowość: aplikacja na Androida. Odtwarza muzykę z telefonu i otwiera serwisy muzyczne. Wersje na Windows i Linuxa bez zmian.
 
-The settings window now looks the same in all Paker programs: “System”, “Light”, “Dark”, then “System language” (default) and 14 languages with flags. Labels are no longer cut off.
+New: the Android app. It plays music from the phone and opens music services. The Windows and Linux versions are unchanged.
