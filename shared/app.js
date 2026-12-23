@@ -27,7 +27,7 @@
   /* Serwis albo własna muzyka na start. Domyślnie YouTube Music, bo gra bez konta. */
   const START = ['mine', ...SV.map(s => s[0])]; let begin = store.get('start', 'ytmusic'); if (!START.includes(begin)) begin = 'ytmusic';
   let now = '', site = {}; // serwis widoczny w oknie i jego stan
-  let tab = begin === 'mine' ? 'trk' : 'svc', sub = null, page = 0, q = '', lib = { folders: [], tracks: [], scanning: false }, info = { version: '', services: {}, icons: {} }, per = 12, moreRecent = false;
+  let tab = !P.svcPlace ? store.get('tab', 'svc') : begin === 'mine' ? 'trk' : 'svc', sub = null, page = 0, q = '', lib = { folders: [], tracks: [], scanning: false }, info = { version: '', services: {}, icons: {} }, per = 12, moreRecent = false;
   let favs = new Set(store.get('fav', [])), recent = store.get('recent', []), byId = new Map(), lists = store.get('lists', []), level = store.get('level', true), lyr = null;
   let queue = [], pos = -1, order = [], shuffle = store.get('shuffle', false), repeat = store.get('repeat', 0), sleepAt = 0, sleepT = null, fails = 0;
 
@@ -245,7 +245,7 @@
 
   function setLib(l) { lib = l; byId = new Map(l.tracks.map(t => [t.id, t])); render(); if (!$('#dlg').hidden && $('.fl')) foldersDlg(); }
   const act = {
-    tab: d => { tab = d.k; sub = null; page = 0; q = ''; render(); }, back: () => { sub = null; page = 0; q = ''; render(); }, pg: d => { page += +d.d; render(); },
+    tab: d => { tab = d.k; store.set('tab', tab); sub = null; page = 0; q = ''; render(); }, back: () => { sub = null; page = 0; q = ''; render(); }, pg: d => { page += +d.d; render(); },
     svc: d => openSvc(d.id), sback: () => P.svcNav('back'), sre: () => { site.failed = false; P.svcNav('reload'); services(); }, sout: () => { P.svcNav('browser'); }, alt: d => P.openService(d.id, d.h), about: aboutDlg, close, folders: foldersDlg, eq: eqDlg, sleep: sleepDlg,
     wipe: async d => { const n = SV.find(s => s[0] === d.id)[1]; if (confirm(T('Usunąć z programu dane logowania: {s}?', { s: n })) && await P.clearService(d.id)) { if (now === d.id) { now = ''; site = {}; services(); } toast(T('Usunięto dane logowania: {s}', { s: n })); } },
     files: () => P.addFiles().then(ok => { if (ok) { lib.scanning = true; close(); if (tab === 'svc') tab = 'trk'; render(); } }),
