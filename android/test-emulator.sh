@@ -22,8 +22,14 @@ tap() { for n in $(seq 1 15); do dump; if p=$(spot "$1"); then adb shell input t
 look() { adb exec-out screencap -p > /tmp/s.png || true; ffmpeg -v error -y -i /tmp/s.png -vf scale=240:-1 -q:v 12 /tmp/s.jpg || true; echo "EKRAN $1 $(base64 -w0 /tmp/s.jpg)"; }
 adb logcat -c
 adb shell am start -W -n "$pkg/.MainActivity" | grep -q 'Status: ok'
-sleep 25; look start; dump; grep -o ' text="[^"]\+"' /tmp/u.xml | head -40 || true; adb logcat -d -s PakerMusic:V | tail -5 # na start YouTube Music w oknie programu (serwer próbny może nie mieć do niego dostępu)
-spot '^YouTube Music' >/dev/null || { why; exit 1; }
+read -r W H < <(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1 | tr 'x' ' ')
+at() { adb shell input tap $((W * $1 / 1000)) $((H * $2 / 1000)); } # YouTube Music ciągle się rusza, więc uiautomator nie odczyta wtedy ekranu
+plays() { adb shell dumpsys audio | grep -E "AudioPlaybackConfiguration.*state:started" | grep -v SONIFICATION | tail -2 || true; }
+# na start YouTube Music w oknie programu: gra bez konta (tylko informacja, bo zależy od serwera Google)
+sleep 25; look start; at 451 854; sleep 12; look granie; echo "INFO gra bez logowania: $(plays)"
+adb shell input keyevent HOME; sleep 8; echo "INFO po wyjściu z programu: $(plays)"; adb shell am start -W -n "$pkg/.MainActivity" >/dev/null; sleep 4
+if adb logcat -d -b crash | grep -Fq "Process: $pkg"; then why; exit 1; fi
+at 255 158; sleep 3 # zakładka Utwory
 tap '^Songs'; tap '^Allow\|'; sleep 2; tap '(?i)^(allow|while using the app)\|'
 for n in $(seq 1 10); do dump; spot '^Drugi utwor' >/dev/null && break; sleep 2; done; sleep 3 # lista ustawia się na nowo po zgodzie
 look lista; tap '^Drugi utwor'; sleep 3; look po_dotknieciu
