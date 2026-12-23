@@ -1,8 +1,8 @@
 /* Muzyka by Paker — komputer (Electron, wydanie castLabs z obsługą Widevine).
    Okno główne pokazuje wspólny interfejs (app/) i odtwarza własne pliki. Serwisy działają na własnych stronach:
-   w osobnym oknie programu albo – gdy strona wymaga DRM, a program nie ma podpisu VMP – w oknie przeglądarki Edge. */
+   wewnątrz okna programu albo – gdy strona wymaga DRM, a program nie ma podpisu VMP – w oknie przeglądarki Edge. */
 const electron = require('electron');
-const { app, BrowserWindow, ipcMain, Menu, Tray, nativeImage, shell, session, protocol, dialog } = electron;
+const { app, BrowserWindow, WebContentsView, ipcMain, Menu, Tray, nativeImage, shell, session, protocol, dialog } = electron;
 const fs = require('fs'), path = require('path');
 const { Readable } = require('stream');
 const { spawn } = require('child_process');
@@ -75,29 +75,60 @@ function openBrowser(url) {
   catch { shell.openExternal(url).catch(() => {}); }
 }
 const PAUSE = "document.querySelectorAll('audio,video').forEach(m=>{try{m.pause()}catch{}})";
-function pauseSites(except) { for (const [id, w] of sites) if (id !== except && !w.isDestroyed()) for (const f of w.webContents.mainFrame.framesInSubtree) f.executeJavaScript(PAUSE).catch(() => {}); }
+function pauseSites(except) { for (const [id, w] of sites) if (id !== except && !w.webContents.isDestroyed()) for (const f of w.webContents.mainFrame.framesInSubtree) f.executeJavaScript(PAUSE).catch(() => {}); }
 const external = url => { shell.openExternal(url).catch(() => {}); };
+/* Serwisy są wewnątrz okna programu. Raz otwarty zostaje wczytany, więc muzyka gra dalej po przejściu do innej zakładki. */
+let active = '', area = null, full = false;
+const site = () => sites.get(active);
+function report(more) {
+  const v = site(); if (!v || v.webContents.isDestroyed()) return;
+  send('svc', { id: active, title: v.webContents.getTitle(), back: v.webContents.navigationHistory.canGoBack(), loading: v.webContents.isLoading(), failed: !!v.failed, ...more });
+}
+function layout() {
+  if (!win || win.isDestroyed()) return;
+  for (const [id, v] of sites) {
+    const on = id === active && !!area && !v.failed && !mini;
+    if (on) { const [width, height] = win.getContentSize(); v.setBounds(full ? { x: 0, y: 0, width, height } : area); }
+    if (v.shown !== on) { v.shown = on; v.setVisible(on); }
+  }
+}
+function place(r) {
+  const ok = r && ['x', 'y', 'width', 'height'].every(k => Number.isFinite(r[k]) && r[k] >= 0) && r.width > 60 && r.height > 60;
+  area = ok ? { x: Math.round(r.x), y: Math.round(r.y), width: Math.round(r.width), height: Math.round(r.height) } : null; layout();
+}
+function dropSite(id) { const v = sites.get(id); if (!v) return; sites.delete(id); if (active === id) active = ''; if (win && !win.isDestroyed()) win.contentView.removeChildView(v); if (!v.webContents.isDestroyed()) v.webContents.close(); }
 function openApp(id) {
-  const old = sites.get(id);
-  if (old && !old.isDestroyed()) { if (old.isMinimized()) old.restore(); old.show(); old.focus(); return; }
-  const w = new BrowserWindow({
-    width: 1200, height: 780, minWidth: 480, minHeight: 420, backgroundColor: '#0d1526', autoHideMenuBar: true, icon: path.join(__dirname, 'icon.png'),
-    webPreferences: { partition: 'persist:music-' + id, contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false },
-  });
-  const ses = w.webContents.session, ok = p => p === 'mediaKeySystem' || p === 'fullscreen';
-  ses.setPermissionRequestHandler((wc, p, cb) => cb(ok(p)));
-  ses.setPermissionCheckHandler((wc, p) => ok(p));
-  w.webContents.setUserAgent(w.webContents.getUserAgent().replace(/\s?Electron\/\S+/, '').replace(/\s?music-by-paker\/\S+/i, ''));
-  guard(w.webContents, id, external); ads.attach(ses);
-  w.webContents.on('media-started-playing', () => { if (w.webContents.isCurrentlyAudible() || !w.webContents.isAudioMuted()) { send('pause'); pauseSites(id); } });
-  w.webContents.on('before-input-event', (e, k) => {
-    const nav = w.webContents.navigationHistory;
+  active = id; if (sites.has(id)) { layout(); report(); return; }
+  const v = new WebContentsView({ webPreferences: { partition: 'persist:music-' + id, contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false } }), wc = v.webContents;
+  const ses = wc.session, ok = p => p === 'mediaKeySystem' || p === 'fullscreen';
+  ses.setPermissionRequestHandler((c, p, cb) => cb(ok(p)));
+  ses.setPermissionCheckHandler((c, p) => ok(p));
+  wc.setUserAgent(wc.getUserAgent().replace(/\s?Electron\/\S+/, '').replace(/\s?music-by-paker\/\S+/i, ''));
+  guard(wc, id, external); ads.attach(ses);
+  wc.on('media-started-playing', () => { if (wc.isCurrentlyAudible() || !wc.isAudioMuted()) { send('pause'); pauseSites(id); } });
+  wc.on('before-input-event', (e, k) => {
+    const nav = wc.navigationHistory;
     if (k.type === 'keyDown' && k.alt && k.key === 'ArrowLeft' && nav.canGoBack()) { nav.goBack(); e.preventDefault(); }
   });
-  w.webContents.on('page-favicon-updated', (e, urls) => icons.fromPage(id, urls));
-  w.on('closed', () => sites.delete(id));
-  sites.set(id, w);
-  w.loadURL(S.service(id).url).catch(() => {});
+  wc.on('page-favicon-updated', (e, urls) => icons.fromPage(id, urls));
+  for (const n of ['did-stop-loading', 'did-navigate', 'did-navigate-in-page', 'page-title-updated']) wc.on(n, () => { if (active === id) report(); });
+  wc.on('did-start-navigation', d => { if (d.isMainFrame && !d.isSameDocument && v.failed) { v.failed = false; } });
+  wc.on('did-fail-load', (e, code, desc, url, main) => { if (main && code !== -3) { v.failed = true; layout(); if (active === id) report(); } });
+  wc.on('did-finish-load', () => { layout(); if (active === id) report(); });
+  wc.on('render-process-gone', () => { v.failed = true; layout(); if (active === id) report(); });
+  // film na cały ekran zajmuje całe okno, nie tylko miejsce na serwis
+  const fs = on => { full = on; win.setFullScreen(on); layout(); };
+  wc.on('enter-html-full-screen', () => fs(true)); wc.on('leave-html-full-screen', () => fs(false));
+  v.failed = false; v.shown = false; v.setVisible(false); v.setBackgroundColor('#0d1526');
+  sites.set(id, v); win.contentView.addChildView(v); layout();
+  wc.loadURL(S.service(id).url).catch(() => {});
+}
+function nav(a) {
+  const v = site(); if (!v) return false; const wc = v.webContents;
+  if (a === 'back') { if (!wc.navigationHistory.canGoBack()) return false; wc.navigationHistory.goBack(); }
+  else if (a === 'reload') { if (v.failed) wc.loadURL(S.service(active).url).catch(() => {}); else wc.reload(); }
+  else if (a === 'browser') { const u = wc.getURL(); openBrowser(S.siteAllowed(u, active) && !S.isLogin(u) ? u : S.service(active).url); }
+  return true;
 }
 
 /* ---------- ustawienia i zasobnik ---------- */
@@ -111,7 +142,7 @@ const info = () => ({ version: app.getVersion(), tray: conf.tray, hasTray: !!tra
 const sendInfo = () => send('info', info());
 function showWin() { if (!win) return; if (win.isMinimized()) win.restore(); win.show(); win.focus(); }
 function playPause() {
-  const loud = [...sites.values()].some(w => !w.isDestroyed() && w.webContents.isCurrentlyAudible());
+  const loud = [...sites.values()].some(w => !w.webContents.isDestroyed() && w.webContents.isCurrentlyAudible());
   if (loud) pauseSites(); else send('cmd', 'play');
 }
 function trayMenu() {
@@ -130,7 +161,7 @@ function makeTray() {
 
 /* ---------- okno ---------- */
 function setMini(on) {
-  if (!win || on === mini) return; mini = on;
+  if (!win || on === mini) return; mini = on; layout();
   if (on) { normal = win.getNormalBounds(); if (win.isMaximized()) win.unmaximize(); win.setMinimumSize(360, 120); win.setSize(460, 150); win.setAlwaysOnTop(true); }
   else { win.setAlwaysOnTop(false); win.setMinimumSize(640, 520); if (normal) win.setBounds(normal); }
 }
@@ -144,7 +175,7 @@ function createWindow() {
   win.webContents.setWindowOpenHandler(({ url }) => { if (S.httpsUrl(url)) shell.openExternal(url).catch(() => {}); return { action: 'deny' }; });
   win.webContents.on('will-navigate', (e, u) => { if (u !== APP_URL) e.preventDefault(); });
   win.on('close', e => { if (conf.tray && tray && !quitting) { e.preventDefault(); win.hide(); } });
-  win.on('closed', () => { win = null; for (const w of [...sites.values()]) if (!w.isDestroyed()) w.destroy(); app.quit(); });
+  win.on('closed', () => { win = null; for (const v of sites.values()) if (!v.webContents.isDestroyed()) v.webContents.close(); sites.clear(); app.quit(); });
   win.loadURL(APP_URL);
 }
 
@@ -156,7 +187,7 @@ else {
   const handle = (n, fn) => ipcMain.handle(n, (e, ...a) => (trusted(e) ? fn(...a) : null));
   handle('info', info);
   handle('setTray', on => setTray(on)); handle('setAdblock', on => setAdblock(on));
-  ipcMain.handle('adblockActive', e => { const w = sites.get('ytmusic'); return !!(conf.adblock && w && !w.isDestroyed() && e.sender === w.webContents); });
+  ipcMain.handle('adblockActive', e => { const w = sites.get('ytmusic'); return !!(conf.adblock && w && !w.webContents.isDestroyed() && e.sender === w.webContents); });
   handle('lyrics', id => { const t = byId.get(id); return t ? L.lyrics(t.path) : null; });
   handle('importList', async () => {
     const r = await dialog.showOpenDialog(win, { properties: ['openFile'], defaultPath: app.getPath('music'), filters: [{ name: 'M3U', extensions: ['m3u', 'm3u8'] }] });
@@ -186,8 +217,9 @@ else {
   handle('removeFolder', i => { if (Number.isInteger(i) && i >= 0 && i < lib.folders.length) { lib.folders.splice(i, 1); saveLib(); rescan(); } });
   handle('rescan', () => { rescan(); });
   handle('reveal', id => { const t = byId.get(id); if (t) shell.showItemInFolder(t.path); });
-  handle('openService', (id, how) => { const s = S.service(id); if (!s) return; if ((['app', 'browser'].includes(how) ? how : howOpen(id)) === 'app') openApp(id); else openBrowser(s.url); });
-  handle('clearService', async id => { if (!S.service(id)) return false; const w = sites.get(id); if (w && !w.isDestroyed()) w.destroy(); await session.fromPartition('persist:music-' + id).clearStorageData(); return true; });
+  handle('openService', (id, how) => { const s = S.service(id); if (!s) return ''; const h = ['app', 'browser'].includes(how) ? how : howOpen(id); if (h === 'app') openApp(id); else openBrowser(s.url); return h; });
+  handle('svcPlace', r => place(r)); handle('svcNav', a => nav(a));
+  handle('clearService', async id => { if (!S.service(id)) return false; dropSite(id); await session.fromPartition('persist:music-' + id).clearStorageData(); return true; });
   handle('playing', () => pauseSites());
   handle('mini', on => setMini(on));
   app.whenReady().then(async () => {

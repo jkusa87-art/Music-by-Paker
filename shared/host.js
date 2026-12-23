@@ -69,10 +69,11 @@
     window.pakerNative = (n, v) => { if (n === 'lib') tracks = v.tracks; emit(n, v); };
     window.paker = { ...base, kind: 'android', audio, coverUrl: c => 'cover/' + c,
       remote: { play: (ids, i, r) => N.play(JSON.stringify(ids), i, r), queue: (ids, i) => N.queue(JSON.stringify(ids), i), repeat: r => N.repeat(r), eq: g => N.eq(JSON.stringify(g)), sleep: m => N.sleep(m), state: () => N.state() },
-      info: async () => ({ version: N.version(), services, icons: {}, hasTray: false }),
+      info: async () => ({ version: N.version(), services: { ...services, ...Object.fromEntries(JSON.parse(N.embeds()).map(k => [k, 'app'])) }, icons: {}, hasTray: false }),
       lib: async () => { setTimeout(() => N.load()); return { folders: [], tracks: [], scanning: true, perm: N.allowed() }; },
       addFolder: async () => { N.ask(); return false; }, rescan: () => N.load(),
-      openUrl: u => N.open(u), openService: id => N.open(URLS[id]),
+      openUrl: u => N.open(u), openService: async (id, how) => { if (how !== 'browser' && N.svcOpen(id)) return 'app'; N.open(URLS[id]); return 'browser'; },
+      svcPlace: r => { const d = devicePixelRatio || 1; r ? N.svcPlace(r.x * d, r.y * d, r.width * d, r.height * d) : N.svcPlace(0, 0, 0, 0); }, svcNav: async a => N.svcNav(a), clearService: async id => { N.svcClear(id); return true; },
       lyrics: async id => { try { return await lyricsOf(await (await fetch('track/' + id)).blob()); } catch { return null; } },
       importList: () => importList(tracks), exportList: async (name, ids) => { N.save(safe(name), m3u(ids, tracks)); return false; } };
     return;

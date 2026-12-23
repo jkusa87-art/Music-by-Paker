@@ -81,3 +81,17 @@ html.mini #player .now { min-width: 0; } html.mini #player .side .ic, html.mini 
 
 /* zakładka „Ustawienia programu” */
 .pset{display:flex;align-items:center;gap:10px;padding:10px 4px;cursor:pointer}.pset input{width:18px;height:18px;flex:none;margin:0;accent-color:var(--acc)}
+
+/* serwisy wewnątrz okna: pasek z ikonami i strona serwisu */
+#player[hidden], #bar[hidden] { display: none; }
+.grid-sv.emb { display: flex; flex-direction: column; gap: 0; padding: 0; overflow: hidden; } .grid-sv.emb[hidden] { display: none; }
+#svcBar { display: flex; align-items: center; gap: 6px; padding: 6px 10px; flex: none; background: var(--bg2); border-bottom: 1px solid var(--line); }
+.scs { display: flex; gap: 6px; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; } .scs::-webkit-scrollbar { display: none; }
+.sc { display: flex; align-items: center; gap: 7px; flex: none; border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 4px 12px 4px 4px; cursor: pointer; }
+.sc:hover { border-color: var(--acc); } .sc.on { background: var(--acc); border-color: var(--acc); color: #110b04; } .sc b { font-size: 13px; font-weight: 600; white-space: nowrap; } .sc > svg { width: 13px; height: 13px; opacity: .65; }
+.scn { display: flex; flex: none; } .scn .ic { width: 38px; height: 38px; } .scn .ic:disabled { opacity: .35; cursor: default; }
+#svcArea { flex: 1 1 auto; min-height: 0; position: relative; display: grid; } #svcArea .empty { grid-area: 1 / 1; }
+.pset.sel { justify-content: space-between; } .pset select { min-width: 0; padding: 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--card2); color: var(--tx); font: inherit; }
+.sv.main { grid-column: 1 / -1; border-color: var(--acc); } .sv.main .logo { width: 72px; height: 72px; } .sv.main b { font-size: 19px; }
+@media (max-width: 1180px) { .sc:not(.on) b, .sc:not(.on) > svg { display: none; } .sc:not(.on) { padding: 4px; } }
+@media (max-width: 600px) { #svcBar { padding: 5px 6px; } .scn .ic { width: 34px; height: 36px; } .scn .hm { display: none; } .sv.main small { display: block; } }

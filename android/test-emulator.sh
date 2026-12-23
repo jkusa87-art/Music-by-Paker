@@ -22,6 +22,8 @@ tap() { for n in $(seq 1 15); do dump; if p=$(spot "$1"); then adb shell input t
 look() { adb exec-out screencap -p > /tmp/s.png || true; ffmpeg -v error -y -i /tmp/s.png -vf scale=240:-1 -q:v 12 /tmp/s.jpg || true; echo "EKRAN $1 $(base64 -w0 /tmp/s.jpg)"; }
 adb logcat -c
 adb shell am start -W -n "$pkg/.MainActivity" | grep -q 'Status: ok'
+sleep 25; look start; dump; grep -o ' text="[^"]\+"' /tmp/u.xml | head -40 || true; adb logcat -d -s PakerMusic:V | tail -5 # na start YouTube Music w oknie programu (serwer próbny może nie mieć do niego dostępu)
+spot '^YouTube Music' >/dev/null || { why; exit 1; }
 tap '^Songs'; tap '^Allow\|'; sleep 2; tap '(?i)^(allow|while using the app)\|'
 for n in $(seq 1 10); do dump; spot '^Drugi utwor' >/dev/null && break; sleep 2; done; sleep 3 # lista ustawia się na nowo po zgodzie
 look lista; tap '^Drugi utwor'; sleep 3; look po_dotknieciu

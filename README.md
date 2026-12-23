@@ -65,15 +65,15 @@ Coś nie działa albo czegoś brakuje? **[Napisz albo nagraj wiadomość głosow
 
 **Twoja muzyka w jednym miejscu.** Windows, Linux, Android i przeglądarka: https://pakersoft.com/muzyka/. [Pobierz najnowsze wydanie](https://github.com/jkusa87-art/Music-by-Paker/releases/latest)
 
-- **Serwisy:** YouTube Music, Spotify, TIDAL, Deezer, SoundCloud, Apple Music, Amazon Music, Qobuz i Bandcamp na ich własnych stronach. Każde okno ma osobną, zapamiętaną sesję.
+- **Serwisy:** YouTube Music, Spotify, TIDAL, Deezer, SoundCloud, Apple Music, Amazon Music, Qobuz i Bandcamp na ich własnych stronach, wewnątrz okna programu. Na start otwiera się YouTube Music (bez logowania); w ustawieniach można wybrać inny serwis albo własną muzykę. Każdy serwis ma osobną, zapamiętaną sesję.
 - **Własne pliki:** MP3, FLAC, M4A, AAC, OGG, Opus, WAV; tagi, okładki, albumy, wykonawcy, ulubione, korektor, timer snu, miniodtwarzacz, listy odtwarzania (M3U), teksty utworów (LRC i tagi), wyrównanie głośności (ReplayGain), praca w zasobniku, klawisze multimedialne.
-- Włączenie muzyki w jednym oknie programu zatrzymuje pozostałe. Nie dotyczy to okien przeglądarki Edge.
+- Włączenie muzyki w jednym serwisie zatrzymuje pozostałe. Nie dotyczy to okien przeglądarki Edge.
 - Bez API serwisów, bez blokowania reklam i bez pobierania.
 
 ## Co działa gdzie
 | | Windows / Linux | Android | Przeglądarka |
 |---|---|---|---|
-| Serwisy | w oknie programu | w aplikacji serwisu albo w przeglądarce | w nowej karcie |
+| Serwisy | w oknie programu | YouTube Music, SoundCloud i Bandcamp w oknie programu (bez konta Google), pozostałe w aplikacji serwisu albo w przeglądarce | w nowej karcie |
 | Własne pliki | wskazane foldery | muzyka z pamięci telefonu | wskazane pliki lub folder |
 | Granie w tle | zasobnik | powiadomienie, ekran blokady, słuchawki | karta w tle |
 

@@ -40,6 +40,8 @@ class MainActivity : Activity() {
     private companion object { const val HOST = "appassets.androidplatform.net"; const val PAGE = "https://$HOST/assets/index.html"; const val PERM = 1; const val PICK = 2; const val SAVE = 3 }
 
     private lateinit var web: WebView
+    private lateinit var root: FrameLayout
+    private var site: SiteView? = null
     private val ui = Handler(Looper.getMainLooper())
     private val io = Executors.newSingleThreadExecutor()
     private var link: ListenableFuture<MediaController>? = null
@@ -52,7 +54,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         volumeControlStream = android.media.AudioManager.STREAM_MUSIC
-        val root = FrameLayout(this)
+        root = FrameLayout(this)
         web = WebView(this)
         root.addView(web, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         setContentView(root)
@@ -88,6 +90,7 @@ class MainActivity : Activity() {
         }
         web.addJavascriptInterface(Bridge(), "PakerNative") // w tym oknie działa tylko strona zapisana w programie
         web.loadUrl(PAGE)
+        site = SiteView(this, root, web, { emit("svc", it.toString()) }) { open(it) }
     }
 
     @Suppress("DEPRECATION")
@@ -119,7 +122,7 @@ class MainActivity : Activity() {
     }
     private fun mainExecutor() = java.util.concurrent.Executor { ui.post(it) }
     override fun onStop() { super.onStop(); link?.let { MediaController.releaseFuture(it) }; link = null; player = null }
-    override fun onDestroy() { io.shutdown(); web.destroy(); super.onDestroy() }
+    override fun onDestroy() { io.shutdown(); site?.destroy(); web.destroy(); super.onDestroy() }
     private fun with(f: (MediaController) -> Unit) { ui.post { player?.let(f) ?: waiting.add(f) } }
 
     private fun emit(name: String, json: String) = ui.post { if (!isDestroyed) web.evaluateJavascript("window.pakerNative&&window.pakerNative(${JSONObject.quote(name)},$json)", null) }
@@ -145,6 +148,11 @@ class MainActivity : Activity() {
         @JavascriptInterface fun allowed() = Library.allowed(this@MainActivity)
         @JavascriptInterface fun load() = this@MainActivity.load()
         @JavascriptInterface fun ask() { ui.post { asked = SystemClock.elapsedRealtime(); requestPermissions(arrayOf(Library.permission), PERM) } }
+        @JavascriptInterface fun embeds(): String = JSONArray(SiteView.SITES.keys).toString()
+        @JavascriptInterface fun svcOpen(id: String): Boolean { if (id !in SiteView.SITES) return false; ui.post { site?.open(id) }; return true }
+        @JavascriptInterface fun svcPlace(x: Double, y: Double, w: Double, h: Double) { ui.post { site?.place(x.toInt(), y.toInt(), w.toInt(), h.toInt()) } }
+        @JavascriptInterface fun svcNav(a: String) { ui.post { site?.nav(a) } }
+        @JavascriptInterface fun svcClear(id: String) { ui.post { site?.clear(id) } }
         @JavascriptInterface fun open(url: String) { ui.post { this@MainActivity.open(url) } }
 
         private fun list(json: String) = JSONArray(json).let { a -> (0 until a.length()).map { a.getString(it) } }
@@ -193,5 +201,6 @@ class MainActivity : Activity() {
     }
 
     @Deprecated("Deprecated in Java")
-    override fun onBackPressed() { web.evaluateJavascript("!!(window.pakerBack&&window.pakerBack())") { if (it != "true") moveTaskToBack(true) } }
+    override fun onBackPressed() { if (site?.leaveFull() == true) return
+        web.evaluateJavascript("!!(window.pakerBack&&window.pakerBack())") { if (it != "true") moveTaskToBack(true) } }
 }

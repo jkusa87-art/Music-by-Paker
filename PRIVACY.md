@@ -2,7 +2,8 @@
 
 - Program nie ma konta Paker, statystyk ani śledzenia i nie wysyła nam żadnych danych.
 - Lista folderów, utworów, okładki, ulubione i ustawienia zostają na Twoim urządzeniu. Pliki z muzyką nie są wysyłane ani zmieniane.
-- Android: program pyta o dostęp do muzyki dopiero po dotknięciu „Zezwól”. Przeglądarka: widzi tylko wskazane pliki i foldery; spis utworów i okładki zapisuje w pamięci tej przeglądarki. W obu wersjach serwisy otwierają się poza programem.
+- Android: program pyta o dostęp do muzyki dopiero po dotknięciu „Zezwól”. Przeglądarka: widzi tylko wskazane pliki i foldery; spis utworów i okładki zapisuje w pamięci tej przeglądarki. W przeglądarce serwisy otwierają się w nowej karcie. Na Androidzie YouTube Music, SoundCloud i Bandcamp działają w oknie programu, a pozostałe w aplikacji serwisu albo w przeglądarce.
+- Na start program otwiera stronę YouTube Music (serwis widzi adres IP, jak przy każdym wejściu na stronę). W ustawieniach można wybrać inny serwis albo własną muzykę.
 - Logujesz się na stronach serwisów (YouTube Music, Spotify, TIDAL, Deezer, SoundCloud, Apple Music, Amazon Music, Qobuz, Bandcamp). Obowiązują tam ich zasady prywatności. Program nie odczytuje haseł. Pliki cookie zostają w osobnym profilu każdego serwisu i można je usunąć przyciskiem „Usuń dane logowania”.
 - Serwisy otwarte w przeglądarce korzystają z danych tej przeglądarki.
 - Pasek innych programów Paker pobiera listę i grafiki z pakersoft.com. Składnik Widevine jest pobierany z serwerów Google.
@@ -14,6 +15,8 @@
 
 - No Paker account, analytics or tracking; nothing is sent to us.
 - Folders, tracks, covers, favourites and settings stay on your device. Music files are not uploaded or changed. Lyrics are read only from your files.
+- At startup the program opens the YouTube Music page (the service sees your IP address, as with any visit). In settings you can choose another service or your own music.
+- On Android, YouTube Music, SoundCloud and Bandcamp run inside the program window; the others open in their own app or the browser. In the web version services open in a new tab.
 - You sign in on the services’ own pages, under their privacy policies. The program does not read passwords. Cookies stay in a separate profile for each service, and you can delete them in the program.
 - Services opened in a browser use that browser’s data.
 - The bar with other Paker programs loads its list and pictures from pakersoft.com. The Widevine component is downloaded from Google.

@@ -1,0 +1,23 @@
+// Serwis wewnątrz okna programu, na lokalnym serwerze udającym serwisy: node tests/okno.mjs <electron> [folder programu]
+import { _electron } from 'playwright-core'; import { execFileSync } from 'child_process'; import https from 'https'; import fs from 'fs'; import os from 'os'; import path from 'path';
+const [exe, dir] = process.argv.slice(2), d = fs.mkdtempSync(path.join(os.tmpdir(), 'mu-')), w = ms => new Promise(r => setTimeout(r, ms));
+execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '2', '-subj', '/CN=test', '-keyout', d + '/k', '-out', d + '/c'], { stdio: 'ignore' });
+let down = false; const srv = https.createServer({ key: fs.readFileSync(d + '/k'), cert: fs.readFileSync(d + '/c') }, (q, r) => { if (down) return q.socket.destroy(); r.setHeader('Content-Type', 'text/html'); r.end(`<title>${q.headers.host}</title><body style="background:#123;color:#fff"><h1>${q.headers.host}</h1><a href="/dalej">dalej</a>`); });
+await new Promise(r => srv.listen(0, '127.0.0.1', r)); fs.mkdirSync('shots', { recursive: true });
+const app = await _electron.launch({ executablePath: path.resolve(exe), args: [...(dir ? [path.resolve(dir)] : []), '--no-sandbox', '--user-data-dir=' + d + '/u', `--host-resolver-rules=MAP * 127.0.0.1:${srv.address().port}, EXCLUDE 127.0.0.1`, '--ignore-certificate-errors', '--no-proxy-server', '--lang=pl'] });
+let bad = 0; const ok = (n, v) => { console.log((v ? 'OK   ' : 'BLAD ') + n); if (!v) bad++; };
+const c = app.context(), find = async h => { for (let i = 0; i < 40; i++) { const x = c.pages().find(y => y.url().includes(h)); if (x) return x; await w(250); } }; const pg = await find('paker-app');
+const y = await find('music.youtube.com'); ok('na start otwiera się YouTube Music', !!y); await w(1500);
+const vis = async x => await app.evaluate(({ BrowserWindow }, h) => BrowserWindow.getAllWindows()[0].contentView.children.some(v => v.webContents && v.webContents.getURL().includes(h) && v.getVisible()), new URL(x.url()).host) ? 'visible' : 'hidden', size = x => x.evaluate(() => [innerWidth, innerHeight]);
+const area = await pg.evaluate(() => { const r = document.querySelector('#svcArea').getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; });
+ok('strona wypełnia swoje miejsce ' + area, String(await size(y)) === String(area) && area[1] > 450); ok('strona jest widoczna', await vis(y) === 'visible'); ok('pusty odtwarzacz schowany', await pg.locator('#player').isHidden());
+await pg.screenshot({ path: 'shots/okno.png' });
+ok('wstecz nieaktywne', await pg.locator('[data-a=sback]').isDisabled()); await y.click('a'); await w(800); await pg.locator('[data-a=sback]').click(); await w(800); ok('wstecz działa', new URL(y.url()).pathname === '/');
+await pg.click('#paker-settings'); await w(500); ok('ustawienia nie są zasłonięte', await vis(y) === 'hidden'); await pg.locator('.ps-t').nth(1).click(); await w(300); await pg.screenshot({ path: 'shots/okno-ustawienia.png' });
+await pg.selectOption('[data-pset=st]', 'soundcloud'); await pg.keyboard.press('Escape'); if (await pg.locator('#paker-set').count()) await pg.click('.ps-x'); await w(500); ok('po zamknięciu ustawień strona wraca', await vis(y) === 'visible');
+await pg.click('[data-k=trk]'); await w(500); ok('w innej zakładce schowana, ale wczytana', await vis(y) === 'hidden' && await pg.locator('#player').isVisible());
+await pg.click('[data-k=svc]'); await pg.click('.sc[data-id=deezer]'); const z = await find('deezer.com'); await w(800); ok('drugi serwis zamiast pierwszego', await vis(z) === 'visible' && await vis(y) === 'hidden');
+down = true; await pg.click('.sc[data-id=bandcamp]'); await w(2500); ok('błąd z przyciskiem ponowienia', await pg.locator('#svcArea [data-a=sre]').isVisible()); await pg.screenshot({ path: 'shots/okno-blad.png' });
+down = false; await pg.click('#svcArea [data-a=sre]'); await w(2500); const q = c.pages().find(x => x.url().includes('bandcamp')); ok('ponowienie działa', !!q && await vis(q) === 'visible');
+await pg.reload(); const s = await find('soundcloud.com'); ok('wybrany serwis na start', !!s);
+await app.close().catch(() => {}); srv.close(); console.log(bad ? 'NIEUDANE: ' + bad : 'Serwisy w oknie: OK'); process.exit(bad ? 1 : 0);

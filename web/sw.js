@@ -1,5 +1,5 @@
 /* Strona działa też bez internetu: najpierw sieć, a gdy jej nie ma – ostatnia zapisana kopia. Muzyka nigdy tu nie trafia. */
-const C = 'music-v2';
+const C = 'music-v3';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
