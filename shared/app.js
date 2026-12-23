@@ -293,7 +293,7 @@
   if (R) { P.on('state', s => { au.sync(s); follow(s); }); P.on('perr', () => toast(T('Nie udało się odtworzyć pliku.'))); }
   // przycisk „wstecz” w telefonie: zamknij okno, wróć z albumu, a dopiero potem wyjdź
   window.pakerBack = () => { if (!$('#dlg').hidden) { close(); return true; } if (sub) { act.back(); return true; } if (tab === 'svc' && now && site.back) { P.svcNav('back'); return true; } return false; };
-  document.addEventListener('error', e => { if (e.target.tagName === 'IMG' && e.target.closest('.logo')) { const alt = P.iconAlt && e.target.closest('[data-id]') && P.iconAlt(e.target.closest('[data-id]').dataset.id); if (alt && e.target.src !== alt) { e.target.src = alt; return; } e.target.closest('.logo').classList.remove('img'); e.target.remove(); } }, true);
+  document.addEventListener('error', e => { if (e.target.tagName === 'IMG' && e.target.closest('.logo')) { const sv = e.target.closest('[data-a=svc]'), alt = P.iconAlt && sv && P.iconAlt(sv.dataset.id); // okładki utworów nie mają zapasowego adresu if (alt && e.target.src !== alt) { e.target.src = alt; return; } e.target.closest('.logo').classList.remove('img'); e.target.remove(); } }, true);
   frame(); player(); render();
   P.info().then(i => { info = i; ownSettings(); render(); if (P.svcPlace && begin !== 'mine' && i.services[begin] === 'app') openSvc(begin); }); P.lib().then(l => { setLib(l); if (R) R.state(); });
   // Stan DRM jest znany dopiero po przygotowaniu Widevine, więc serwisy odświeżają się także po powrocie do okna.
