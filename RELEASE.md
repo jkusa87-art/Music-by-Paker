@@ -1,5 +1,5 @@
-## Cała Twoja Muzyka by Paker 0.5.5
+## Cała Twoja Muzyka by Paker 0.5.6
 
-Jedna górna i dolna belka we wszystkich programach: logo, nazwa z „by Paker” i ustawienia; menu jest pod belką, a dolna belka zawsze ma ikonę programu. Na telefonie działa blokada reklam w oknach serwisów, można ją wyłączyć w ustawieniach.
+Android w poziomie: pas przy aparacie ma ten sam kolor co program.
 
-One top and bottom bar in all programs: logo, name with "by Paker" and settings; the menu is below the bar, and the bottom bar always shows the program icon. On the phone, ads are blocked in the service windows; you can turn this off in settings.
+Android landscape: the strip beside the camera now matches the app's colour.
