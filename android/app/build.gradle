@@ -1,11 +1,11 @@
 plugins { id 'com.android.application'; id 'org.jetbrains.kotlin.android' }
 android {
     namespace 'io.github.jkusa87art.music'
-    compileSdk 34
+    compileSdk 35
     defaultConfig {
         applicationId 'io.github.jkusa87art.music'
         minSdk 24
-        targetSdk 34
+        targetSdk 35
         // wersja z tagu wydania (np. v1.0.0 -> 1.0.0 / 10000)
         versionName((project.findProperty('verName') ?: '0.5.5') as String)
         versionCode((project.findProperty('verCode') ?: '400') as Integer)

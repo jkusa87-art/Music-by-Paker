@@ -93,7 +93,7 @@ jobs:
         with: { distribution: temurin, java-version: '17' }
       - run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.7' }
       - name: Klucz do podpisu APK
@@ -116,7 +116,7 @@ jobs:
           v=$(node -p "require('./desktop/package.json').version"); IFS=. read -r a b c <<< "$v"; code=$((10#$a*10000 + 10#$b*100 + 10#$c))
           (cd android && gradle assembleRelease --no-daemon -PverName="$v" -PverCode="$code")
           cp android/app/build/outputs/apk/release/app-release.apk Music-Android.apk
-          t="$ANDROID_HOME/build-tools/34.0.0"; "$t/apksigner" verify --print-certs Music-Android.apk | grep SHA-256
+          t="$ANDROID_HOME/build-tools/35.0.0"; "$t/apksigner" verify --print-certs Music-Android.apk | grep SHA-256
           "$t/aapt" dump badging Music-Android.apk | grep -F "package: name='io.github.jkusa87art.music' versionCode='$code' versionName='$v'"
       - name: Usunięcie klucza
         if: always()
