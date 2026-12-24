@@ -69,7 +69,7 @@
     window.pakerNative = (n, v) => { if (n === 'lib') tracks = v.tracks; emit(n, v); };
     window.paker = { ...base, kind: 'android', audio, coverUrl: c => 'cover/' + c,
       remote: { play: (ids, i, r) => N.play(JSON.stringify(ids), i, r), queue: (ids, i) => N.queue(JSON.stringify(ids), i), repeat: r => N.repeat(r), eq: g => N.eq(JSON.stringify(g)), sleep: m => N.sleep(m), state: () => N.state() },
-      info: async () => ({ version: N.version(), services: { ...services, ...Object.fromEntries(JSON.parse(N.embeds()).map(k => [k, 'app'])) }, icons: {}, hasTray: false }),
+      info: async () => ({ version: N.version(), services: { ...services, ...Object.fromEntries(JSON.parse(N.embeds()).map(k => [k, 'app'])) }, icons: {}, hasTray: false, adblock: N.adblock() }), setAdblock: on => N.setAdblock(on),
       lib: async () => { setTimeout(() => N.load()); return { folders: [], tracks: [], scanning: true, perm: N.allowed() }; },
       addFolder: async () => { N.ask(); return false; }, rescan: () => N.load(),
       openUrl: u => N.open(u), openService: async (id, how) => { if (how !== 'browser' && N.svcOpen(id)) return 'app'; N.open(URLS[id]); return 'browser'; },

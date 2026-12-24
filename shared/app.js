@@ -129,7 +129,7 @@
   }
   function frame() {
     const TB = [['svc', T('Serwisy'), 'svc'], ['trk', T('Utwory'), 'note'], ['alb', T('Albumy'), 'disc'], ['art', T('Wykonawcy'), 'who'], ['lst', T('Listy odtwarzania'), 'list'], ['fav', T('Ulubione'), 'heart']];
-    $('#app').innerHTML = `<header><button type="button" class="brand" data-a="about" title="${esc(T('O programie'))}"><img src="icon.png" alt=""><span>${esc(NAME.replace(/ by Paker$/, ''))}<i> by Paker</i></span></button><nav id="tabs">${TB.map(([k, n, i]) => `<button type="button" class="tab" data-a="tab" data-k="${k}">${IC[i]}<span>${esc(n)}</span></button>`).join('')}</nav></header>
+    $('#app').innerHTML = `<header><button type="button" class="brand" data-a="about" title="${esc(T('O programie'))}"><img src="icon.png" alt=""><span>${esc(NAME)}</span></button><nav id="tabs">${TB.map(([k, n, i]) => `<button type="button" class="tab" data-a="tab" data-k="${k}">${IC[i]}<span>${esc(n)}</span></button>`).join('')}</nav></header>
       <div id="bar"></div><div id="recent" hidden></div><div id="grid"></div><div id="svg" class="grid-sv" hidden></div><div id="player"></div>`;
   }
   function bar(count, pages) {

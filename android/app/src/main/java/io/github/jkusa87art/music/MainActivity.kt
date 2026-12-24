@@ -81,6 +81,8 @@ class MainActivity : Activity() {
             }
         }
         web.webChromeClient = object : WebChromeClient() {
+            // bez domyślnego szarego obrazka ze strzałką w pustym filmie
+            override fun getDefaultVideoPoster(): android.graphics.Bitmap = android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888)
             override fun onShowFileChooser(view: WebView, cb: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean {
                 chooser?.onReceiveValue(null); chooser = cb
                 @Suppress("DEPRECATION")
@@ -148,6 +150,8 @@ class MainActivity : Activity() {
         @JavascriptInterface fun allowed() = Library.allowed(this@MainActivity)
         @JavascriptInterface fun load() = this@MainActivity.load()
         @JavascriptInterface fun ask() { ui.post { asked = SystemClock.elapsedRealtime(); requestPermissions(arrayOf(Library.permission), PERM) } }
+        @JavascriptInterface fun adblock() = AdFilter.on(this@MainActivity)
+        @JavascriptInterface fun setAdblock(on: Boolean) { AdFilter.set(this@MainActivity, on); ui.post { site?.restart() } }
         @JavascriptInterface fun embeds(): String = JSONArray(SiteView.SITES.keys).toString()
         @JavascriptInterface fun svcOpen(id: String): Boolean { if (id !in SiteView.SITES) return false; ui.post { site?.open(id) }; return true }
         @JavascriptInterface fun svcPlace(x: Double, y: Double, w: Double, h: Double) { ui.post { site?.place(x.toInt(), y.toInt(), w.toInt(), h.toInt()) } }

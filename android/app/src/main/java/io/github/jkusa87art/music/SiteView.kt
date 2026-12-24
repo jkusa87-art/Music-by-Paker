@@ -39,7 +39,9 @@ class SiteView(private val act: Activity, private val root: FrameLayout, private
         val w = WebView(act); val p = Page(id, w)
         w.settings.apply { javaScriptEnabled = true; domStorageEnabled = true; mediaPlaybackRequiresUserGesture = false; allowFileAccess = false; allowContentAccess = false; mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW; setSupportMultipleWindows(false) }
         CookieManager.getInstance().setAcceptThirdPartyCookies(w, true)
+        val block = AdFilter.on(act); val early = block && id == "ytmusic" && AdFilter.attach(w)
         w.webViewClient = object : WebViewClient() {
+            override fun shouldInterceptRequest(v: WebView, r: WebResourceRequest): android.webkit.WebResourceResponse? = if (block && !r.isForMainFrame) AdFilter.answer(r.url) else null
             override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean {
                 if (!r.isForMainFrame) return r.url.scheme != "https"
                 if (allowed(r.url, id)) return false
@@ -48,13 +50,15 @@ class SiteView(private val act: Activity, private val root: FrameLayout, private
                 else if (r.hasGesture() && r.url.scheme == "https") external(r.url.toString())
                 return true
             }
-            override fun onPageStarted(v: WebView, url: String, icon: android.graphics.Bitmap?) { p.loading = true; p.failed = false; layout(); tell() }
+            override fun onPageStarted(v: WebView, url: String, icon: android.graphics.Bitmap?) { p.loading = true; p.failed = false; if (block && !early && id == "ytmusic") v.evaluateJavascript(AdFilter.script(act), null); layout(); tell() }
             override fun onPageFinished(v: WebView, url: String) { p.loading = false; layout(); tell() }
             override fun doUpdateVisitedHistory(v: WebView, url: String, reload: Boolean) = tell()
             override fun onReceivedError(v: WebView, r: WebResourceRequest, e: WebResourceError) { if (r.isForMainFrame) { android.util.Log.w("PakerMusic", "Site error " + e.errorCode); p.failed = true; layout(); tell() } }
             override fun onRenderProcessGone(v: WebView, d: RenderProcessGoneDetail): Boolean { remove(p); report(JSONObject().put("id", id).put("failed", true)); return true }
         }
         w.webChromeClient = object : WebChromeClient() {
+            // bez domyślnego szarego obrazka ze strzałką w pustym filmie
+            override fun getDefaultVideoPoster(): android.graphics.Bitmap = android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888)
             override fun onShowCustomView(v: View, cb: CustomViewCallback) {
                 if (full != null) { cb.onCustomViewHidden(); return }
                 full = v; fullEnd = cb; root.addView(v, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
@@ -110,6 +114,9 @@ class SiteView(private val act: Activity, private val root: FrameLayout, private
         }
         cm.flush(); WebStorage.getInstance().deleteOrigin(s.first.trimEnd('/'))
     }
+
+    /** Po zmianie blokady reklam strony otwierają się od nowa. */
+    fun restart() { val id = cur?.id; pages.values.toList().forEach { remove(it) }; if (id != null) open(id) }
 
     fun destroy() { leaveFull(); pages.values.toList().forEach { remove(it) } }
 }
