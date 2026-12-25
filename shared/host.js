@@ -73,7 +73,7 @@
       lib: async () => { setTimeout(() => N.load()); return { folders: [], tracks: [], scanning: true, perm: N.allowed() }; },
       addFolder: async () => { N.ask(); return false; }, rescan: () => N.load(),
       openUrl: u => N.open(u), openService: async (id, how) => { if (how !== 'browser' && N.svcOpen(id)) return 'app'; N.open(URLS[id]); return 'browser'; },
-      svcPlace: r => { const d = devicePixelRatio || 1; r ? N.svcPlace(r.x * d, r.y * d, r.width * d, r.height * d) : N.svcPlace(0, 0, 0, 0); }, svcNav: async a => N.svcNav(a), clearService: async id => { N.svcClear(id); return true; },
+      svcPlace: r => { const d = devicePixelRatio || 1; r ? N.svcPlace(r.x * d, r.y * d, r.width * d, r.height * d) : N.svcPlace(0, 0, 0, 0); }, svcFocus: () => { if (N.svcFocus) N.svcFocus(); }, svcNav: async a => N.svcNav(a), clearService: async id => { N.svcClear(id); return true; },
       lyrics: async id => { try { return await lyricsOf(await (await fetch('track/' + id)).blob()); } catch { return null; } },
       importList: () => importList(tracks), exportList: async (name, ids) => { N.save(safe(name), m3u(ids, tracks)); return false; } };
     return;

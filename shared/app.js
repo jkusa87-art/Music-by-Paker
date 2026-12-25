@@ -164,8 +164,10 @@
   let spot = ''; const covered = () => !$('#dlg').hidden || !!$('#paker-set') || !!$('#paker-lang-pop') || document.documentElement.classList.contains('mini');
   function place() {
     if (!P.svcPlace) return; const a = $('#svcArea'), r = a && now && tab === 'svc' && !site.failed && !covered() ? a.getBoundingClientRect() : null;
-    const k = r ? [r.left, r.top, r.width, r.height].map(Math.round).join() : ''; if (k === spot) return; spot = k; P.svcPlace(r ? { x: r.left, y: r.top, width: r.width, height: r.height } : null);
+    const k = r ? [r.left, r.top, r.width, r.height].map(Math.round).join() : ''; if (k === spot) return; spot = k; if (a) a.toggleAttribute('data-okno', !!r); P.svcPlace(r ? { x: r.left, y: r.top, width: r.width, height: r.height } : null);
   }
+  /* pilot telewizora: strona serwisu to osobne okno, więc zaznaczenie przechodzi do niego */
+  window.PakerPilotEdge = d => { if (d !== 'okno' || !spot || !P.svcFocus) return false; P.svcFocus(); return true; };
   async function openSvc(id, how) {
     if (!P.svcPlace) return P.openService(id, how);
     const r = await P.openService(id, how); if (r !== 'app') return;

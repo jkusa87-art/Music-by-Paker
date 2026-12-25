@@ -51,7 +51,7 @@ class SiteView(private val act: Activity, private val root: FrameLayout, private
                 return true
             }
             override fun onPageStarted(v: WebView, url: String, icon: android.graphics.Bitmap?) { p.loading = true; p.failed = false; if (block && !early && id == "ytmusic") v.evaluateJavascript(AdFilter.script(act), null); layout(); tell() }
-            override fun onPageFinished(v: WebView, url: String) { p.loading = false; layout(); tell() }
+            override fun onPageFinished(v: WebView, url: String) { p.loading = false; layout(); tell(); pilot(v) }
             override fun doUpdateVisitedHistory(v: WebView, url: String, reload: Boolean) = tell()
             override fun onReceivedError(v: WebView, r: WebResourceRequest, e: WebResourceError) { if (r.isForMainFrame) { android.util.Log.w("PakerMusic", "Site error " + e.errorCode); p.failed = true; layout(); tell() } }
             override fun onRenderProcessGone(v: WebView, d: RenderProcessGoneDetail): Boolean { remove(p); report(JSONObject().put("id", id).put("failed", true)); return true }
@@ -70,6 +70,17 @@ class SiteView(private val act: Activity, private val root: FrameLayout, private
         root.addView(w, FrameLayout.LayoutParams(1, 1))
         w.loadUrl(SITES[id]!!.first)
         return p
+    }
+
+    /** Pilot: strzałki chodzą po przyciskach strony serwisu, a z jej brzegu wracają do programu. */
+    private fun pilot(v: WebView) { try { v.evaluateJavascript("window.PakerPilotSite=1;" + act.assets.open("paker-pilot.js").use { it.readBytes().toString(Charsets.UTF_8) }, null) } catch (_: Exception) { /* bez pilota */ } }
+    /** Zaznaczenie przechodzi na stronę serwisu; false = nie widać żadnej. */
+    fun focus(): Boolean { val w = cur?.web ?: return false; if (w.visibility != View.VISIBLE) return false; w.requestFocus(); w.evaluateJavascript("window.PakerPilot&&!PakerPilot.active()&&PakerPilot.move('ArrowDown')", null); return true }
+    fun key(e: android.view.KeyEvent, leave: (String) -> Unit): Boolean {
+        val w = cur?.web ?: return false; if (e.action != android.view.KeyEvent.ACTION_DOWN || full != null || !w.hasFocus()) return false
+        val k = when (e.keyCode) { android.view.KeyEvent.KEYCODE_DPAD_UP -> "ArrowUp"; android.view.KeyEvent.KEYCODE_DPAD_DOWN -> "ArrowDown"; android.view.KeyEvent.KEYCODE_DPAD_LEFT -> "ArrowLeft"; android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> "ArrowRight"; else -> return false }
+        w.evaluateJavascript("window.PakerPilot?PakerPilot.move('$k'):null") { r -> if (r == "false") leave(k) else if (r != "true") w.dispatchKeyEvent(e) }
+        return true
     }
 
     fun leaveFull(): Boolean {

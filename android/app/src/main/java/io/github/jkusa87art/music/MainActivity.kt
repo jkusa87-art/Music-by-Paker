@@ -95,6 +95,12 @@ class MainActivity : Activity() {
         site = SiteView(this, root, web, { emit("svc", it.toString()) }) { open(it) }
     }
 
+    /** Pilot telewizora: z brzegu strony serwisu strzałka wraca na przyciski programu. */
+    override fun dispatchKeyEvent(e: android.view.KeyEvent): Boolean {
+        if (site?.key(e) { k -> web.requestFocus(); web.evaluateJavascript("window.PakerPilot&&PakerPilot.move('$k')", null) } == true) return true
+        return super.dispatchKeyEvent(e)
+    }
+
     @Suppress("DEPRECATION")
     private fun bars() {
         val dark = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
@@ -155,6 +161,7 @@ class MainActivity : Activity() {
         @JavascriptInterface fun embeds(): String = JSONArray(SiteView.SITES.keys).toString()
         @JavascriptInterface fun svcOpen(id: String): Boolean { if (id !in SiteView.SITES) return false; ui.post { site?.open(id) }; return true }
         @JavascriptInterface fun svcPlace(x: Double, y: Double, w: Double, h: Double) { ui.post { site?.place(x.toInt(), y.toInt(), w.toInt(), h.toInt()) } }
+        @JavascriptInterface fun svcFocus() { ui.post { site?.focus() } }
         @JavascriptInterface fun svcNav(a: String) { ui.post { site?.nav(a) } }
         @JavascriptInterface fun svcClear(id: String) { ui.post { site?.clear(id) } }
         @JavascriptInterface fun open(url: String) { ui.post { this@MainActivity.open(url) } }

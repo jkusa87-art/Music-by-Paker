@@ -1,5 +1,5 @@
-## Cała Twoja Muzyka by Paker 0.5.8
+## Cała Twoja Muzyka by Paker 0.5.9
 
-Android: pas przy aparacie, pasek stanu i przyciski systemu zawsze mają kolor programu, także na ekranie wyboru języka i po zmianie trybu jasny / ciemny.
+Muzyka na telewizorze: cały program i strony serwisów obsłużysz pilotem, a na ekranie głównym Android TV jest kafelek.
 
-Android: the strip beside the camera, the status bar and the system buttons always match the app's colour, also on the language screen and after switching light / dark mode.
+Music on TV: the whole app and the service pages work with a TV remote, and there is a tile on the Android TV home screen.
