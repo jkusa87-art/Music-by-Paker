@@ -19,6 +19,7 @@
     note: svg('<path d="M9 18a3 3 0 1 1-2-2.8V5l12-2v12a3 3 0 1 1-2-2.8V7L9 8.4z"/>'), svc: svg('<path d="M4 5h7v6H4zM13 5h7v6h-7zM4 13h7v6H4zM13 13h7v6h-7z"/>'), disc: svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/>', 1), who: svg('<circle cx="12" cy="8" r="4"/><path d="M4 20c1-4 4-6 8-6s7 2 8 6"/>', 1), x: svg('<path d="M6 6l12 12M18 6L6 18"/>', 1),
     list: svg('<path d="M4 6h11M4 11h11M4 16h6"/><path d="M17 19V9l4 2"/><circle cx="15" cy="19" r="2"/>', 1), plus: svg('<path d="M12 5v14M5 12h14"/>', 1), lyr: svg('<path d="M4 5h16v11H11l-4 4v-4H4zM8 9h8M8 12h5"/>', 1),
     reload: svg('<path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/>', 1),
+    help: svg('<circle cx="12" cy="12" r="9"/><path d="M9.4 9.4a2.7 2.7 0 1 1 3.9 2.4c-.9.5-1.3 1-1.3 2M12 16.9v.1"/>', 1),
     imp: svg('<path d="M12 4v11M8 11l4 4 4-4M5 20h14"/>', 1), exp: svg('<path d="M12 15V4M8 8l4-4 4 4M5 20h14"/>', 1),
   };
   const btn = (act, icon, label, cls, extra) => `<button type="button" class="ic ${cls || ''}" data-a="${act}" title="${esc(label)}" aria-label="${esc(label)}" ${extra || ''}>${IC[icon]}</button>`;
@@ -73,7 +74,7 @@
   function started(t) {
     recent = [t.id, ...recent.filter(x => x !== t.id)].slice(0, 12); store.set('recent', recent);
     meta(t);
-    player(); recentBar(); marks(); if (lyr) lyrDlg();
+    player(); const h = $('#recent').hidden; recentBar(); if (h !== $('#recent').hidden) render(); else marks(); if (lyr) lyrDlg(); // pasek zabiera wysokość, więc strona listy liczy się od nowa
   }
   // Nakładka multimediów systemu przyjmuje okładkę tylko jako blob:
   let artUrl = '';
@@ -129,7 +130,7 @@
   }
   function frame() {
     const TB = [['svc', T('Serwisy'), 'svc'], ['trk', T('Utwory'), 'note'], ['alb', T('Albumy'), 'disc'], ['art', T('Wykonawcy'), 'who'], ['lst', T('Listy odtwarzania'), 'list'], ['fav', T('Ulubione'), 'heart']];
-    $('#app').innerHTML = `<header><button type="button" class="brand" data-a="about" title="${esc(T('O programie'))}"><img src="icon.png" alt=""><span>${esc(NAME)}</span></button><nav id="tabs">${TB.map(([k, n, i]) => `<button type="button" class="tab" data-a="tab" data-k="${k}">${IC[i]}<span>${esc(n)}</span></button>`).join('')}</nav></header>
+    $('#app').innerHTML = `<header><button type="button" class="brand" data-a="about" title="${esc(T('O programie'))}"><img src="icon.png" alt=""><span>${esc(NAME)}</span></button><nav id="tabs">${TB.map(([k, n, i]) => `<button type="button" class="tab" data-a="tab" data-k="${k}">${IC[i]}<span>${esc(n)}</span></button>`).join('')}<button type="button" class="tab" id="howTo" data-a="how">${IC.help}<span>${esc(T('Jak to działa'))}</span></button></nav></header>
       <div id="bar"></div><div id="recent" hidden></div><div id="grid"></div><div id="svg" class="grid-sv" hidden></div><div id="player"></div>`;
   }
   function bar(count, pages) {
@@ -219,7 +220,7 @@
   let tt; function toast(s) { const e = $('#toast'); e.textContent = s; e.hidden = false; clearTimeout(tt); tt = setTimeout(() => { e.hidden = true; }, 3500); }
   let back = null;
   function dialog(title, body) { lyr = null; if ($('#dlg').hidden) back = document.activeElement; $('#dlg').innerHTML = `<div class="box" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="dh"><b>${esc(title)}</b>${btn('close', 'x', T('Zamknij'))}</div>${body}</div>`; $('#dlg').hidden = false; $('#dlg button').focus(); }
-  function close() { $('#dlg').hidden = true; lyr = null; if (back && back.isConnected) back.focus(); }
+  function close() { $('#dlg').hidden = true; if ($('#dlg iframe')) $('#dlg').innerHTML = ''; lyr = null; if (back && back.isConnected) back.focus(); }
   function eqDlg() { const LV = R ? '' : `<label class="chk"><input type="checkbox" id="lvl" ${level ? 'checked' : ''}>${esc(T('Wyrównaj głośność utworów (tagi ReplayGain)'))}</label>`; dialog(T('Korektor'), `<div class="eqz">${F.map((f, i) => `<label><input type="range" min="-12" max="12" step="1" value="${gains[i]}" data-eq="${i}">${f < 1000 ? f : f / 1000 + 'k'}</label>`).join('')}</div><div class="rowb">${PRE.map((p, i) => `<button type="button" class="btn ${String(p[1]) === String(gains) ? '' : 'off'}" data-a="pre" data-i="${i}">${esc(p[0])}</button>`).join('')}</div>${LV}`); }
   function sleepDlg() { dialog(T('Timer snu'), `<div class="rowb">${[15, 30, 45, 60, 90].map(n => `<button type="button" class="btn off" data-a="slp" data-n="${n}">${esc(T('{n} min', { n }))}</button>`).join('')}<button type="button" class="btn" data-a="slp" data-n="0">${esc(T('Wyłącz'))}</button></div>`); }
   function foldersDlg() { dialog(T('Foldery z muzyką'), `${lib.folders.map((f, i) => `<div class="fl"><span title="${esc(f)}">${esc(f)}</span>${btn('rmf', 'x', T('Usuń folder z listy'), '', `data-i="${i}"`)}</div>`).join('')}${P.kind === 'web' && !P.remembers ? `<p class="dtext">${esc(T('Ta przeglądarka nie zapamiętuje plików. Po ponownym otwarciu strony dodaj je jeszcze raz.'))}</p>` : ''}<div class="rowb">${P.kind === 'web' && !P.canFolder ? '' : `<button type="button" class="btn" data-a="add">${esc(T('Dodaj folder'))}</button>`}${P.kind === 'web' ? `<button type="button" class="btn" data-a="files">${esc(T('Dodaj pliki'))}</button>` : ''}<button type="button" class="btn off" data-a="scan">${esc(T('Odśwież bibliotekę'))}</button></div>`); }
@@ -245,10 +246,17 @@
   }
   function aboutDlg() { dialog(T('O programie'), `<div class="about"><img class="anim big" src="icon-anim.webp" alt=""><h2>${esc(NAME)}</h2><p>${esc(T('Wersja {v}', { v: info.version }))} · <a href="https://pakersoft.com/" target="_blank" rel="noopener">pakersoft.com</a> · GNU GPL v3</p><p class="src">${esc(T('Nazwy i ikony serwisów są znakami towarowymi ich właścicieli.'))}</p></div>`); }
 
+  /* instrukcja „Jak to działa” (wspólna: pakersoft.com/pomoc) */
+  function howDlg() {
+    const t = T('Jak to działa'), g = { svc: 0, lst: 2, fav: 2 }[tab] ?? 1;
+    dialog(t, navigator.onLine ? `<iframe class="how" title="${esc(t)}" src="https://pakersoft.com/pomoc/?app=music&amp;embed=1&amp;g=${g}&amp;lang=${lang}&amp;theme=${document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'}"></iframe>` : `<p class="dtext">${esc(T('Do obejrzenia instrukcji potrzebny jest internet.'))}</p>`);
+    if (navigator.onLine) $('#dlg .box').classList.add('howbox');
+  }
+
   function setLib(l) { lib = l; byId = new Map(l.tracks.map(t => [t.id, t])); render(); if (!$('#dlg').hidden && $('.fl')) foldersDlg(); }
   const act = {
     tab: d => { tab = d.k; store.set('tab', tab); sub = null; page = 0; q = ''; render(); }, back: () => { sub = null; page = 0; q = ''; render(); }, pg: d => { page += +d.d; render(); },
-    svc: d => openSvc(d.id), sback: () => P.svcNav('back'), sre: () => { site.failed = false; P.svcNav('reload'); services(); }, sout: () => { P.svcNav('browser'); }, alt: d => P.openService(d.id, d.h), about: aboutDlg, close, folders: foldersDlg, eq: eqDlg, sleep: sleepDlg,
+    svc: d => openSvc(d.id), sback: () => P.svcNav('back'), sre: () => { site.failed = false; P.svcNav('reload'); services(); }, sout: () => { P.svcNav('browser'); }, alt: d => P.openService(d.id, d.h), about: aboutDlg, how: howDlg, close, folders: foldersDlg, eq: eqDlg, sleep: sleepDlg,
     wipe: async d => { const n = SV.find(s => s[0] === d.id)[1]; if (confirm(T('Usunąć z programu dane logowania: {s}?', { s: n })) && await P.clearService(d.id)) { if (now === d.id) { now = ''; site = {}; services(); } toast(T('Usunięto dane logowania: {s}', { s: n })); } },
     files: () => P.addFiles().then(ok => { if (ok) { lib.scanning = true; close(); if (tab === 'svc') tab = 'trk'; render(); } }),
     add: () => P.addFolder().then(ok => { if (ok) { lib.scanning = true; close(); if (tab === 'svc') tab = 'trk'; render(); } }), scan: () => { lib.scanning = true; P.rescan(); close(); render(); }, rmf: d => { lib.scanning = true; P.removeFolder(+d.i); },

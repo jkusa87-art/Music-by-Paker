@@ -1477,6 +1477,36 @@
 "Google не разрешает входить в окне программы. Здесь вы слушаете без аккаунта, а со своим — в приложении YouTube Music или в браузере.",
 "Google, program penceresinde oturum açılmasına izin vermiyor. Burada hesapsız dinlersiniz; hesabınızla YouTube Music uygulamasında veya tarayıcıda.",
 "Google 不允许在程序窗口中登录。在这里可免账号收听；如需使用账号，请用 YouTube Music 应用或浏览器。"
+],
+"Jak to działa": [
+"How it works",
+"So funktioniert es",
+"Comment ça marche",
+"Cómo funciona",
+"Come funziona",
+"Como funciona",
+"Zo werkt het",
+"Jak to funguje",
+"Ako to funguje",
+"Як це працює",
+"Как это работает",
+"Nasıl çalışır",
+"使用方法"
+],
+"Do obejrzenia instrukcji potrzebny jest internet.": [
+"You need an internet connection to view the guide.",
+"Für die Anleitung wird eine Internetverbindung benötigt.",
+"Une connexion Internet est nécessaire pour voir le guide.",
+"Necesitas conexión a Internet para ver la guía.",
+"Per vedere la guida serve una connessione a Internet.",
+"É preciso internet para ver o guia.",
+"Voor de uitleg is een internetverbinding nodig.",
+"K zobrazení návodu je potřeba internet.",
+"Na zobrazenie návodu je potrebný internet.",
+"Для перегляду інструкції потрібен інтернет.",
+"Для просмотра инструкции нужен интернет.",
+"Kılavuzu görmek için internet gerekir.",
+"查看指南需要联网。"
 ]
 };
   function pick(saved, system) {

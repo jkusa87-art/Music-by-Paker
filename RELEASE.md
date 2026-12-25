@@ -1,5 +1,5 @@
-## Cała Twoja Muzyka by Paker 0.5.9
+## Cała Twoja Muzyka by Paker 0.5.10
 
-Muzyka na telewizorze: cały program i strony serwisów obsłużysz pilotem, a na ekranie głównym Android TV jest kafelek.
+Nowy przycisk „Jak to działa” (znak zapytania u góry): krótkie instrukcje na ekranach programu, do przeczytania albo obejrzenia. Na telefonie górna belka nie zasłania już zamykania okien. Po włączeniu pierwszego utworu ostatni rząd listy nie jest ucięty.
 
-Music on TV: the whole app and the service pages work with a TV remote, and there is a tile on the Android TV home screen.
+New “How it works” button (the question mark at the top): short guides on the app’s own screens, to read or watch. On a phone the top bar no longer covers the close button of windows. After you play the first song, the last row of the list is no longer cut off.

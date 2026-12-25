@@ -76,6 +76,7 @@ class MainActivity : Activity() {
             override fun onRenderProcessGone(view: WebView, d: android.webkit.RenderProcessGoneDetail): Boolean { android.util.Log.w("PakerMusic", "Renderer gone, crash=" + d.didCrash()); ui.post { if (!isDestroyed) recreate() }; return true }
             override fun shouldOverrideUrlLoading(view: WebView, r: WebResourceRequest): Boolean {
                 if (r.url.toString() == PAGE) return false
+                if (!r.isForMainFrame && r.url.scheme == "https" && r.url.host == "pakersoft.com") return false // instrukcja w ramce
                 if (r.isForMainFrame && r.hasGesture()) open(r.url.toString())
                 return true // w oknie zostaje tylko program
             }

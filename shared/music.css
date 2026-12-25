@@ -95,3 +95,10 @@ html.mini #player .now { min-width: 0; } html.mini #player .side .ic, html.mini 
 .sv.main { grid-column: 1 / -1; border-color: var(--acc); } .sv.main .logo { width: 72px; height: 72px; } .sv.main b { font-size: 19px; }
 @media (max-width: 1180px) { .sc:not(.on) b, .sc:not(.on) > svg { display: none; } .sc:not(.on) { padding: 4px; } }
 @media (max-width: 600px) { #svcBar { padding: 5px 6px; } .scn .ic { width: 34px; height: 36px; } .scn .hm { display: none; } .sv.main small { display: block; } }
+/* instrukcja „Jak to działa” */
+#dlg .howbox { width: min(960px, 100%); height: min(700px, 100%); max-height: 100%; display: flex; flex-direction: column; padding: 10px 12px; box-sizing: border-box; }
+.how { flex: 1; min-height: 0; width: 100%; border: 0; }
+@media (min-width: 701px) and (max-width: 1400px) { #howTo { padding-left: 9px; padding-right: 9px; } #howTo span { display: none; } }
+/* okna nad belką (1500) i ikonami (2000): na telefonie belka zasłaniała przycisk zamykania */
+#dlg { z-index: 2100; } #toast { z-index: 2200; }
+@media (max-width: 600px) { html body header .brand { padding-right: 40px !important; } } /* podpis nie wchodzi pod gwiazdkę */
