@@ -2,6 +2,7 @@
    Okno główne pokazuje wspólny interfejs (app/) i odtwarza własne pliki. Serwisy działają na własnych stronach:
    wewnątrz okna programu albo – gdy strona wymaga DRM, a program nie ma podpisu VMP – w oknie przeglądarki Edge. */
 const electron = require('electron');
+require('./menu-pol.js'); // Wklej pod prawym przyciskiem
 const { app, BrowserWindow, WebContentsView, ipcMain, Menu, Tray, nativeImage, shell, session, protocol, dialog } = electron;
 const fs = require('fs'), path = require('path');
 const saveDir = require('./paker-folder')('Cała Twoja Muzyka', 'All Your Music'); // Pulpit/Paker/<nazwa>, do zmiany w ustawieniach

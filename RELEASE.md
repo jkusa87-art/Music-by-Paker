@@ -1,5 +1,5 @@
-## Cała Twoja Muzyka by Paker 0.5.17
+## Cała Twoja Muzyka by Paker 0.5.18
 
-Na telewizorze program otwiera nowy ekran muzyki z programu Całe Twoje Wideo by Paker (od wersji 2.1.18): YouTube na wejściu, rzędy i sterowanie pilotem. Muzyka z urządzenia jest w jego menu. Bez tego programu zostaje dotychczasowy ekran.
+Na komputerze prawy przycisk myszy w polach tekstowych otwiera menu „Wytnij, Kopiuj, Wklej, Zaznacz wszystko”, więc tekst można wkleić myszą.
 
-On a TV the program opens the new music screen from All Your Video by Paker (version 2.1.18 or later): YouTube first, rows and remote control. Music on the device is in its menu. Without that program the previous screen stays.
+On computers, right-clicking a text field opens a “Cut, Copy, Paste, Select all” menu, so text can be pasted with the mouse.
