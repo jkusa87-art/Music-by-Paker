@@ -1,5 +1,5 @@
-## Cała Twoja Muzyka by Paker 0.5.16
+## Cała Twoja Muzyka by Paker 0.5.17
 
-Gdy pojawi się nowa wersja, program zapyta: „Aktualizuj” albo „Pomiń”. Pominięta wersja już nie wraca, a o następnej program zapyta znowu.
+Na telewizorze program otwiera nowy ekran muzyki z programu Całe Twoje Wideo by Paker (od wersji 2.1.18): YouTube na wejściu, rzędy i sterowanie pilotem. Muzyka z urządzenia jest w jego menu. Bez tego programu zostaje dotychczasowy ekran.
 
-When a new version is out, the program asks: “Update” or “Skip”. A skipped version does not come back, and the program asks again about the next one.
+On a TV the program opens the new music screen from All Your Video by Paker (version 2.1.18 or later): YouTube first, rows and remote control. Music on the device is in its menu. Without that program the previous screen stays.

@@ -54,6 +54,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         volumeControlStream = android.media.AudioManager.STREAM_MUSIC
+        if (tvMusic(intent)) { finish(); return }
         root = FrameLayout(this)
         web = WebView(this)
         root.addView(web, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
@@ -131,7 +132,17 @@ class MainActivity : Activity() {
     }
     private fun mainExecutor() = java.util.concurrent.Executor { ui.post(it) }
     override fun onStop() { super.onStop(); link?.let { MediaController.releaseFuture(it) }; link = null; player = null }
-    override fun onDestroy() { io.shutdown(); site?.destroy(); web.destroy(); super.onDestroy() }
+    override fun onDestroy() { io.shutdown(); site?.destroy(); if (::web.isInitialized) web.destroy(); super.onDestroy() }
+    override fun onNewIntent(intent: android.content.Intent) { super.onNewIntent(intent); setIntent(intent); tvMusic(intent) }
+
+    /** Telewizor: muzyka jest tym samym programem co Całe Twoje Wideo (rzędy, pilot, YouTube). Tutaj zostają pliki z urządzenia, otwierane stamtąd („local”). */
+    private fun tvMusic(i: android.content.Intent?): Boolean {
+        if (i?.getBooleanExtra("local", false) == true) return false
+        if (!packageManager.hasSystemFeature("android.software.leanback") && (getSystemService(UI_MODE_SERVICE) as android.app.UiModeManager).currentModeType != android.content.res.Configuration.UI_MODE_TYPE_TELEVISION) return false
+        return try {
+            startActivity(android.content.Intent(android.content.Intent.ACTION_MAIN).setComponent(ComponentName("io.github.jkusa87art.video", "io.github.jkusa87art.video.MuzykaActivity")).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); true
+        } catch (e: Exception) { false } // bez nowego Wideo zostaje dotychczasowy ekran
+    }
     private fun with(f: (MediaController) -> Unit) { ui.post { player?.let(f) ?: waiting.add(f) } }
 
     private fun emit(name: String, json: String) = ui.post { if (!isDestroyed) web.evaluateJavascript("window.pakerNative&&window.pakerNative(${JSONObject.quote(name)},$json)", null) }
