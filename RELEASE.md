@@ -1,5 +1,5 @@
-## Cała Twoja Muzyka by Paker 0.5.18
+## Cała Twoja Muzyka by Paker 0.5.20
 
-Na komputerze prawy przycisk myszy w polach tekstowych otwiera menu „Wytnij, Kopiuj, Wklej, Zaznacz wszystko”, więc tekst można wkleić myszą.
+Animacja ikony w programie i w instalatorze pokazuje już tylko własną ikonę. Wcześniej wplatały się w nią ikony innych programów.
 
-On computers, right-clicking a text field opens a “Cut, Copy, Paste, Select all” menu, so text can be pasted with the mouse.
+The animated icon in the app and the installer now shows only its own artwork. Icons of other apps were mixed into it before.
