@@ -118,6 +118,24 @@ jobs:
           cp android/app/build/outputs/apk/release/app-release.apk Music-Android.apk
           t="$ANDROID_HOME/build-tools/35.0.0"; "$t/apksigner" verify --print-certs Music-Android.apk | grep SHA-256
           "$t/aapt" dump badging Music-Android.apk | grep -F "package: name='io.github.jkusa87art.music' versionCode='$code' versionName='$v'"
+      - name: Verify APK signing continuity and increasing versionCode
+        if: steps.key.outputs.signed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          t="$ANDROID_HOME/build-tools/35.0.0"
+          previous=$(gh release view --json tagName --jq .tagName)
+          mkdir -p previous
+          gh release download "$previous" --pattern Music-Android.apk --dir previous
+          cert() { "$t/apksigner" verify --print-certs "$1" | grep 'certificate SHA-256 digest:' | sort; }
+          old=$(cert previous/Music-Android.apk)
+          new=$(cert Music-Android.apk)
+          [[ -n "$old" && "$old" == "$new" ]]
+          old_code=$("$t/aapt" dump badging previous/Music-Android.apk | sed -n "s/^package:.*versionCode='\\([0-9]*\\)'.*/\\1/p")
+          new_code=$("$t/aapt" dump badging Music-Android.apk | sed -n "s/^package:.*versionCode='\\([0-9]*\\)'.*/\\1/p")
+          [[ "$old_code" =~ ^[0-9]+$ && "$new_code" =~ ^[0-9]+$ && "$new_code" -gt "$old_code" ]]
+          echo 'Android signing certificate and increasing versionCode match.'
       - name: Usunięcie klucza
         if: always()
         run: |
