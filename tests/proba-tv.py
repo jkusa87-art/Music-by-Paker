@@ -23,5 +23,5 @@ def site(act,wait=28,**x):
     sh('shell','am','force-stop',PKG); a=['shell','am','start','-n',f'{PKG}/.{act}']
     for k,v in x.items(): a+=['--es',k,f"'{v}'"]
     print(sh(*a).decode()); time.sleep(wait)
-site('MainActivity',wait=45); ball('ytmusic','youtube.com'); keys(4); time.sleep(4); shot('wstecz')
+site('MainActivity',wait=45); ball('ytmusic','youtube.com'); print(sh('logcat','-d','-s','KULKA').decode()[-2500:]); time.sleep(8); shot('po'); print('ytmusic przewijanie',js("JSON.stringify([__c.length,[...document.querySelectorAll('*')].filter(e=>e.scrollTop>0).map(e=>e.tagName+e.scrollTop),document.documentElement.scrollHeight,innerHeight])",'youtube.com')); site('MainActivity',wait=30); print(js(LISTEN,'youtube.com')); keys(*[20]*50); time.sleep(10); shot('drugi'); print('ytmusic przewijanie',js("JSON.stringify([scrollY,__c.length,document.documentElement.scrollHeight,innerHeight])",'youtube.com')); keys(4); time.sleep(4); shot('wstecz')
 c=sh('logcat','-d','-b','crash').decode(errors='replace'); print('AWARIE',c[-3000:] if PKG in c else 'brak')

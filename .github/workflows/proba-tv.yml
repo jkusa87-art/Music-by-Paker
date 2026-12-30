@@ -16,6 +16,7 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" > /dev/null
           if [ ${{ matrix.n }} = tv ]; then sed -i 's/return !a.packageManager.hasSystemFeature("android.hardware.touchscreen")/return true/; s/packageManager.hasSystemFeature("android.software.leanback")/true/' android/app/src/main/java/io/github/jkusa87art/*/PakerCursor.kt android/app/src/main/java/io/github/jkusa87art/*/SiteActivity.kt || true; fi
+          sed -i 's/px \/ (64 \* dp)); act.dispatchGenericMotionEvent(e)/px \/ (64 * dp)); val r = act.dispatchGenericMotionEvent(e); android.util.Log.i("KULKA", "$px " + e.x + "," + e.y + " " + r)/' android/app/src/main/java/io/github/jkusa87art/music/PakerCursor.kt; grep -c KULKA android/app/src/main/java/io/github/jkusa87art/music/PakerCursor.kt
           (cd desktop && npm ci --omit=dev --ignore-scripts --no-audit --no-fund); npm install --no-save --no-package-lock esbuild@0.25 playwright-core@1.56 --no-audit --no-fund; node tools/build-web.mjs
           (cd android && gradle assembleDebug --no-daemon -q); cp $(ls android/app/build/outputs/apk/debug/*.apk | head -1) p.apk
           pip install -q websocket-client; mkdir z; sudo setfacl -m "u:$(id -un):rw" /dev/kvm

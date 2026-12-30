@@ -36,11 +36,13 @@ class SiteView(private val act: Activity, private val root: FrameLayout, private
     /** Telewizor bez dotyku: gdy widać stronę serwisu, pilot steruje kulką jak w Przeglądarce by Paker, także po przyciskach programu wokół strony. */
     private val tv = PakerCursor.tv(act)
     private var cursor: PakerCursor? = null
+    private var last: Page? = null
     private fun shown() = cur?.web?.takeIf { it.visibility == View.VISIBLE }
     private fun ball() {
         if (!tv) return; val on = shown() != null; if (!on && cursor == null) return
         val c = cursor ?: PakerCursor(act) { box?.let { b -> floatArrayOf(b[0] + main.left + b[2] / 2f, b[1] + main.top + b[3] / 2f) } }.also { cursor = it; it.show() }
-        c.rest = !on
+        if (on && !shown()!!.hasFocus() && (c.rest || full == null && last !== cur)) shown()!!.requestFocus()
+        last = cur.takeIf { on }; c.rest = !on
     }
 
     fun open(id: String) { cur = pages.getOrPut(id) { create(id) }; layout(); tell() }
