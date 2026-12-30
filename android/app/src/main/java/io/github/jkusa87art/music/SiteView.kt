@@ -33,6 +33,18 @@ class SiteView(private val act: Activity, private val root: FrameLayout, private
     private var full: View? = null
     private var fullEnd: WebChromeClient.CustomViewCallback? = null
 
+    /** Telewizor bez dotyku: gdy widać stronę serwisu, pilot steruje kulką jak w Przeglądarce by Paker, także po przyciskach programu wokół strony. */
+    private val tv = PakerCursor.tv(act)
+    private var cursor: PakerCursor? = null
+    private var last: Page? = null
+    private fun shown() = cur?.web?.takeIf { it.visibility == View.VISIBLE }
+    private fun ball() {
+        if (!tv) return; val on = shown() != null; if (!on && cursor == null) return
+        val c = cursor ?: PakerCursor(act, roll = { px -> shown()?.let { PakerCursor.roll(it, px) } }).also { cursor = it; it.show() }
+        if (on && !shown()!!.hasFocus() && (c.rest || full == null && last !== cur)) shown()!!.requestFocus()
+        last = cur.takeIf { on }; c.rest = !on
+    }
+
     fun open(id: String) { cur = pages.getOrPut(id) { create(id) }; layout(); tell() }
 
     private fun create(id: String): Page {
@@ -51,7 +63,7 @@ class SiteView(private val act: Activity, private val root: FrameLayout, private
                 return true
             }
             override fun onPageStarted(v: WebView, url: String, icon: android.graphics.Bitmap?) { p.loading = true; p.failed = false; if (block && !early && id == "ytmusic") v.evaluateJavascript(AdFilter.script(act), null); layout(); tell() }
-            override fun onPageFinished(v: WebView, url: String) { p.loading = false; layout(); tell(); pilot(v) }
+            override fun onPageFinished(v: WebView, url: String) { p.loading = false; layout(); tell(); if (!tv) pilot(v) }
             override fun doUpdateVisitedHistory(v: WebView, url: String, reload: Boolean) = tell()
             override fun onReceivedError(v: WebView, r: WebResourceRequest, e: WebResourceError) { if (r.isForMainFrame) { android.util.Log.w("PakerMusic", "Site error " + e.errorCode); p.failed = true; layout(); tell() } }
             override fun onRenderProcessGone(v: WebView, d: RenderProcessGoneDetail): Boolean { remove(p); report(JSONObject().put("id", id).put("failed", true)); return true }
@@ -63,6 +75,7 @@ class SiteView(private val act: Activity, private val root: FrameLayout, private
                 if (full != null) { cb.onCustomViewHidden(); return }
                 full = v; fullEnd = cb; root.addView(v, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
                 act.window.addFlags(android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN)
+                cursor?.let { it.film = true; v.requestFocus() }
             }
             override fun onHideCustomView() { leaveFull() }
         }
@@ -77,6 +90,7 @@ class SiteView(private val act: Activity, private val root: FrameLayout, private
     /** Zaznaczenie przechodzi na stronę serwisu; false = nie widać żadnej. */
     fun focus(): Boolean { val w = cur?.web ?: return false; if (w.visibility != View.VISIBLE) return false; w.requestFocus(); w.evaluateJavascript("window.PakerPilot&&!PakerPilot.active()&&PakerPilot.move('ArrowDown')", null); return true }
     fun key(e: android.view.KeyEvent, leave: (String) -> Unit): Boolean {
+        if (tv) return shown()?.let { cursor?.page(e, it) } == true
         val w = cur?.web ?: return false; if (e.action != android.view.KeyEvent.ACTION_DOWN || full != null || !w.hasFocus()) return false
         val k = when (e.keyCode) { android.view.KeyEvent.KEYCODE_DPAD_UP -> "ArrowUp"; android.view.KeyEvent.KEYCODE_DPAD_DOWN -> "ArrowDown"; android.view.KeyEvent.KEYCODE_DPAD_LEFT -> "ArrowLeft"; android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> "ArrowRight"; else -> return false }
         w.evaluateJavascript("window.PakerPilot?PakerPilot.move('$k'):null") { r -> if (r == "false") leave(k) else if (r != "true") w.dispatchKeyEvent(e) }
@@ -87,6 +101,7 @@ class SiteView(private val act: Activity, private val root: FrameLayout, private
         val v = full ?: return false
         full = null; root.removeView(v); fullEnd?.onCustomViewHidden(); fullEnd = null
         act.window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN)
+        cursor?.film = false
         return true
     }
 
@@ -100,6 +115,7 @@ class SiteView(private val act: Activity, private val root: FrameLayout, private
             p.web.layoutParams = FrameLayout.LayoutParams(b[2], b[3]).apply { leftMargin = b[0] + main.left; topMargin = b[1] + main.top }
             p.web.visibility = View.VISIBLE
         }
+        ball()
     }
 
     private fun tell() { val p = cur ?: return; report(JSONObject().put("id", p.id).put("back", p.web.canGoBack()).put("loading", p.loading).put("failed", p.failed)) }
@@ -113,7 +129,7 @@ class SiteView(private val act: Activity, private val root: FrameLayout, private
         }
     }
 
-    private fun remove(p: Page) { pages.remove(p.id); if (cur === p) cur = null; root.removeView(p.web); p.web.destroy() }
+    private fun remove(p: Page) { pages.remove(p.id); if (cur === p) cur = null; ball(); root.removeView(p.web); p.web.destroy() }
 
     /** Ciasteczka są wspólne dla okien serwisów, więc usuwamy tylko te z adresów tego serwisu. */
     fun clear(id: String) {
