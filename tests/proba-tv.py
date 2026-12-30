@@ -23,5 +23,11 @@ def site(act,wait=28,**x):
     sh('shell','am','force-stop',PKG); a=['shell','am','start','-n',f'{PKG}/.{act}']
     for k,v in x.items(): a+=['--es',k,f"'{v}'"]
     print(sh(*a).decode()); time.sleep(wait)
-site('MainActivity',wait=45); ball('ytmusic','youtube.com'); print(sh('logcat','-d','-s','KULKA').decode()[-2500:]); time.sleep(8); shot('po'); print('ytmusic przewijanie',js("JSON.stringify([__c.length,[...document.querySelectorAll('*')].filter(e=>e.scrollTop>0).map(e=>e.tagName+e.scrollTop),document.documentElement.scrollHeight,innerHeight])",'youtube.com')); site('MainActivity',wait=30); print(js(LISTEN,'youtube.com')); keys(*[20]*50); time.sleep(10); shot('drugi'); print('ytmusic przewijanie',js("JSON.stringify([scrollY,__c.length,document.documentElement.scrollHeight,innerHeight])",'youtube.com')); keys(4); time.sleep(4); shot('wstecz')
+ST="JSON.stringify([scrollY,__c.length,__c.slice(-1),document.scrollingElement.tagName,getComputedStyle(document.body).overflowY,document.scrollingElement.scrollHeight,innerHeight])"
+site('MainActivity',wait=45); print('okno',js(LISTEN,'youtube.com'))
+keys(167); time.sleep(5); print('A klik kanału, kulka na stronie',js(ST,'youtube.com')); shot('a')
+keys(*[20]*50); time.sleep(6); print('B kulka na dole',js(ST,'youtube.com')); shot('b')
+sh('shell','input','swipe','960','800','960','350','400'); time.sleep(4); print('C palec',js(ST,'youtube.com')); shot('c')
+sh('shell','input','mouse','scroll','960','600','--axis','VSCROLL,-3'); time.sleep(4); print('D mysz systemowa',js(ST,'youtube.com'))
+print(js("(()=>{scrollBy(0,300);return scrollY})()",'youtube.com')); shot('d')
 c=sh('logcat','-d','-b','crash').decode(errors='replace'); print('AWARIE',c[-3000:] if PKG in c else 'brak')

@@ -126,6 +126,8 @@ class PakerCursor(private val act: Activity, private val center: () -> FloatArra
     }
     private fun hover() { val e = event(MotionEvent.ACTION_HOVER_MOVE, x, y, InputDevice.SOURCE_MOUSE, SystemClock.uptimeMillis()); act.dispatchGenericMotionEvent(e); e.recycle() }
     private fun scroll(px: Float) {
+        // strona zajmuje tylko część okna, a kulka stoi poza nią: najpierw wskaźnik wchodzi na stronę, inaczej nie przyjmie przewijania
+        center()?.let { val h = event(MotionEvent.ACTION_HOVER_MOVE, it[0], it[1], InputDevice.SOURCE_MOUSE, SystemClock.uptimeMillis()); act.dispatchGenericMotionEvent(h); h.recycle() }
         val c = center(); val e = event(MotionEvent.ACTION_SCROLL, c?.get(0) ?: x, c?.get(1) ?: (root.height / 2f), InputDevice.SOURCE_MOUSE, SystemClock.uptimeMillis(), px / (64 * dp)); act.dispatchGenericMotionEvent(e); e.recycle()
     }
 }
