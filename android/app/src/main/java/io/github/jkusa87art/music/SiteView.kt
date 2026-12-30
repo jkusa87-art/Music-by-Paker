@@ -40,7 +40,7 @@ class SiteView(private val act: Activity, private val root: FrameLayout, private
     private fun shown() = cur?.web?.takeIf { it.visibility == View.VISIBLE }
     private fun ball() {
         if (!tv) return; val on = shown() != null; if (!on && cursor == null) return
-        val c = cursor ?: PakerCursor(act) { box?.let { b -> floatArrayOf(b[0] + main.left + b[2] / 2f, b[1] + main.top + b[3] / 2f) } }.also { cursor = it; it.show() }
+        val c = cursor ?: PakerCursor(act, roll = { px -> shown()?.let { PakerCursor.roll(it, px) } }).also { cursor = it; it.show() }
         if (on && !shown()!!.hasFocus() && (c.rest || full == null && last !== cur)) shown()!!.requestFocus()
         last = cur.takeIf { on }; c.rest = !on
     }
