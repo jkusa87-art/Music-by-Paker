@@ -53,8 +53,9 @@
   if (N) {
     document.documentElement.classList.add('and');
     class Remote extends EventTarget {
-      constructor() { super(); this.paused = true; this.duration = NaN; this.volume = 1; this.preload = ''; this._p = 0; this._at = 0; }
-      get currentTime() { return this._p + (this.paused ? 0 : (performance.now() - this._at) / 1000); }
+      constructor() { super(); this.paused = true; this.duration = NaN; this.volume = 1; this.preload = ''; this._r = 1; this._p = 0; this._at = 0; }
+      get currentTime() { return this._p + (this.paused ? 0 : (performance.now() - this._at) / 1000 * this._r); }
+      rate(x) { this._p = this.currentTime; this._at = performance.now(); this._r = x; }
       set currentTime(s) { this._p = Math.max(0, s); this._at = performance.now(); N.seek(Math.round(this._p * 1000)); this.dispatchEvent(new Event('timeupdate')); }
       play() { N.resume(); return Promise.resolve(); }
       pause() { N.pause(); }
@@ -68,7 +69,7 @@
     setInterval(() => { if (!audio.paused && !document.hidden) audio.dispatchEvent(new Event('timeupdate')); }, 500);
     window.pakerNative = (n, v) => { if (n === 'lib') tracks = v.tracks; emit(n, v); };
     window.paker = { ...base, kind: 'android', audio, coverUrl: c => 'cover/' + c,
-      remote: { play: (ids, i, r) => N.play(JSON.stringify(ids), i, r), queue: (ids, i) => N.queue(JSON.stringify(ids), i), repeat: r => N.repeat(r), eq: g => N.eq(JSON.stringify(g)), sleep: m => N.sleep(m), state: () => N.state() },
+      remote: { play: (ids, i, r) => N.play(JSON.stringify(ids), i, r), queue: (ids, i) => N.queue(JSON.stringify(ids), i), repeat: r => N.repeat(r), eq: g => N.eq(JSON.stringify(g)), fx: x => N.fx(x.rate, x.keep, x.hall, x.night), plays: () => { try { return JSON.parse(N.plays()); } catch { return {}; } }, sleep: m => N.sleep(m), state: () => N.state() },
       info: async () => ({ version: N.version(), services: { ...services, ...Object.fromEntries(JSON.parse(N.embeds()).map(k => [k, 'app'])) }, icons: {}, hasTray: false, adblock: N.adblock() }), setAdblock: on => N.setAdblock(on),
       lib: async () => { setTimeout(() => N.load()); return { folders: [], tracks: [], scanning: true, perm: N.allowed() }; },
       addFolder: async () => { N.ask(); return false; }, rescan: () => N.load(),
@@ -152,9 +153,10 @@
       try { let h = d.handle; const a = t.path.slice(d.name.length + 1).split('/'); while (a.length > 1) h = await h.getDirectoryHandle(a.shift()); files.set(id, await (await h.getFileHandle(a[0])).getFile()); } catch { return false; }
       scan(); return true;
     },
-    trackUrl(id) { if (!urls.has(id)) { for (const u of urls.values()) URL.revokeObjectURL(u); urls.clear(); const f = files.get(id); if (!f) return ''; urls.set(id, URL.createObjectURL(f)); } return urls.get(id); },
+    trackUrl(id) { if (!urls.has(id)) { while (urls.size > 1) { const [k, u] = urls.entries().next().value; URL.revokeObjectURL(u); urls.delete(k); } /* dwa naraz: płynne przejście */ const f = files.get(id); if (!f) return ''; urls.set(id, URL.createObjectURL(f)); } return urls.get(id); },
     openUrl: u => window.open(u, '_blank', 'noopener'), openService: id => window.open(URLS[id], '_blank', 'noopener'),
     async lyrics(id) { const t = lib.find(x => x.id === id), f = files.get(id); return f && t ? lyricsOf(f, lrcs.get(t.path.replace(/\.[^.]*$/, '').toLowerCase())) : null; },
+    async quality(id) { const f = files.get(id); if (!f) return null; const m = await parser(); return m.qualityOf((await m.parseBlob(f, { duration: false, skipCovers: true })).format); },
     importList: () => importList(lib),
     async exportList(name, ids) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([m3u(ids, lib)], { type: 'audio/x-mpegurl' })); a.download = safe(name); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000); return true; } };
   (async () => {

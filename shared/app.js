@@ -19,6 +19,7 @@
     note: svg('<path d="M9 18a3 3 0 1 1-2-2.8V5l12-2v12a3 3 0 1 1-2-2.8V7L9 8.4z"/>'), svc: svg('<path d="M4 5h7v6H4zM13 5h7v6h-7zM4 13h7v6H4zM13 13h7v6h-7z"/>'), disc: svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/>', 1), who: svg('<circle cx="12" cy="8" r="4"/><path d="M4 20c1-4 4-6 8-6s7 2 8 6"/>', 1), x: svg('<path d="M6 6l12 12M18 6L6 18"/>', 1),
     list: svg('<path d="M4 6h11M4 11h11M4 16h6"/><path d="M17 19V9l4 2"/><circle cx="15" cy="19" r="2"/>', 1), plus: svg('<path d="M12 5v14M5 12h14"/>', 1), lyr: svg('<path d="M4 5h16v11H11l-4 4v-4H4zM8 9h8M8 12h5"/>', 1),
     reload: svg('<path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/>', 1),
+    que: svg('<path d="M4 6h16M4 11h16M4 16h8M16 14.5v6l5-3z"/>', 1), grip: svg('<path d="M5 9h14M5 15h14"/>', 1), up: svg('<path d="M6 14l6-6 6 6"/>', 1), down: svg('<path d="M6 10l6 6 6-6"/>', 1), chart: svg('<path d="M5 20V11M12 20V4M19 20v-6"/>', 1),
     help: svg('<circle cx="12" cy="12" r="9"/><path d="M9.4 9.4a2.7 2.7 0 1 1 3.9 2.4c-.9.5-1.3 1-1.3 2M12 16.9v.1"/>', 1),
     imp: svg('<path d="M12 4v11M8 11l4 4 4-4M5 20h14"/>', 1), exp: svg('<path d="M12 15V4M8 8l4-4 4 4M5 20h14"/>', 1),
   };
@@ -35,21 +36,24 @@
   /* ---------- dźwięk i korektor ---------- */
   // Na Androidzie gra systemowy odtwarzacz (P.remote), żeby muzyka nie milkła po wyjściu z programu.
   const R = P.remote || null, coverUrl = c => (P.coverUrl ? P.coverUrl(c) : 'cover/' + c), trackUrl = id => (P.trackUrl ? P.trackUrl(id) : 'track/' + id);
-  const au = P.audio || new Audio(); au.preload = 'auto'; au.volume = store.get('vol', 0.8);
-  const F = [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
-  const PRE = [[T('Płaski'), [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], [T('Więcej basu'), [6, 5, 4, 2, 0, 0, 0, 0, 0, 0]], [T('Wokal'), [-2, -2, -1, 1, 3, 4, 3, 1, 0, -1]], [T('Więcej góry'), [0, 0, 0, 0, 0, 1, 2, 4, 5, 6]]];
-  let gains = store.get('eq', PRE[0][1]).slice(), ctx = null, bands = [], pre = null;
+  let au = P.audio || new Audio(), tail = null; au.preload = 'auto'; au.volume = store.get('vol', 0.8); // „tail” to poprzedni utwór, który właśnie cichnie
+  const S = window.PakerSound, F = S.F;
+  const PRE = [[T('Płaski'), [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], [T('Więcej basu'), [6, 5, 4, 2, 0, 0, 0, 0, 0, 0]], [T('Wokal'), [-2, -2, -1, 1, 3, 4, 3, 1, 0, -1]], [T('Więcej góry'), [0, 0, 0, 0, 0, 1, 2, 4, 5, 6]],
+    [T('Impreza'), [5, 5, 3, 0, -1, -1, 1, 3, 4, 4]], [T('Akustycznie'), [2, 3, 2, 1, 1, 0, 1, 2, 2, 1]], [T('Mniej basu'), [-8, -6, -4, -2, 0, 0, 0, 0, 0, 0]], [T('Mowa'), [-8, -6, -3, 0, 2, 4, 4, 2, 0, -3]]];
+  const FX0 = { rate: 1, keep: false, hall: 0, night: false }, MOOD = [[T('Zwykłe'), 1, 0], [T('Wolniej z pogłosem'), 0.85, 0.35], [T('Szybciej'), 1.2, 0], [T('Duża sala'), 1, 0.6]];
+  let gains = store.get('eq', PRE[0][1]).slice(), fx = { ...FX0, ...store.get('fx', {}) }, blend = store.get('blend', 0), chain = null;
   function audioOn() {
     if (R) return;
-    if (!ctx) {
-      ctx = new AudioContext(); const src = ctx.createMediaElementSource(au); pre = ctx.createGain(); src.connect(pre); let n = pre;
-      bands = F.map((f, i) => { const b = ctx.createBiquadFilter(); b.type = i === 0 ? 'lowshelf' : i === 9 ? 'highshelf' : 'peaking'; b.frequency.value = f; b.Q.value = 1.4; n.connect(b); n = b; return b; });
-      n.connect(ctx.destination); eqApply();
-    }
-    if (ctx.state === 'suspended') ctx.resume();
+    if (!chain) { chain = new S.Chain(); chain.fade(au, true, 0); eqApply(); fxApply(); }
+    if (chain.ctx.state === 'suspended') chain.ctx.resume();
   }
   // Wzmocnienie pasm obniża całość o tyle samo, żeby dźwięk nie był przesterowany.
-  function eqApply() { if (R) { R.eq(gains); return; } if (!ctx) return; bands.forEach((b, i) => { b.gain.value = gains[i]; }); const t = cur(); pre.gain.value = Math.pow(10, ((level && t && t.gain || 0) - Math.max(0, ...gains)) / 20); }
+  function eqApply() { if (R) { R.eq(gains); return; } if (!chain) return; chain.eq(gains); const t = cur(); chain.level(au, level && t && t.gain || 0); }
+  // Tempo zmienia też wysokość dźwięku, jak na płycie; „keep” ją zachowuje.
+  function speed(el) { el.preservesPitch = el.webkitPreservesPitch = fx.keep; el.defaultPlaybackRate = el.playbackRate = fx.rate; }
+  function fxApply() { if (R) { au.rate(fx.rate); R.fx(fx); return; } speed(au); if (tail) speed(tail); if (chain) { chain.night(fx.night); chain.reverb(fx.hall); } }
+  const fxOn = () => fx.rate !== 1 || fx.hall > 0 || fx.night;
+  function setFx(x) { fx = { ...fx, ...x }; store.set('fx', fx); fxApply(); const b = $('#player [data-a=eq]'); if (b) b.classList.toggle('on', fxOn()); }
 
   /* ---------- odtwarzanie ---------- */
   const cur = () => byId.get(queue[order[pos]]);
@@ -60,21 +64,36 @@
   }
   function playList(ids, i) { queue = ids; mix(i); fails = 0; start(); }
   const sendQueue = () => R.play(order.map(i => queue[i]), pos, repeat);
-  async function start() {
+  /* Płynne przejście: nowy utwór rusza na drugim odtwarzaczu, a stary cichnie w tym samym czasie. */
+  let armed = true, spare = null;
+  function deckSwap(sec) {
+    const old = au; cutTail(); au = spare || wire(new Audio()); spare = null; au.preload = 'auto'; au.volume = old.volume; tail = old;
+    chain.fade(old, false, sec); chain.fade(au, true, sec); tail.stop = setTimeout(cutTail, sec * 1000 + 150);
+  }
+  function cutTail() { if (!tail) return; clearTimeout(tail.stop); const t = tail; tail = null; spare = t; t.pause(); if (chain) chain.fade(au, true, 0); }
+  const follows = () => (pos + 1 < order.length) || (repeat === 1 && order.length > 1);
+  function maybeBlend() {
+    if (R || !blend || !armed || tail || !chain || repeat === 2 || au.paused || !isFinite(au.duration) || !follows()) return;
+    const left = (au.duration - au.currentTime) / au.playbackRate; if (left > blend || left < 0.4 || au.duration < blend * 3) return;
+    armed = false; step(1, true, true);
+  }
+  async function start(cross) {
     const t = cur(); if (!t) return;
     if (R) sendQueue();
     else {
       audioOn(); // przed czekaniem, bo przeglądarka wymaga kliknięcia
       if (P.prepare && !await P.prepare(t.id)) { toast(T('Nie udało się odtworzyć pliku.')); return; }
       if (cur() !== t) return;
-      eqApply(); P.playing(); au.src = trackUrl(t.id); au.play().catch(() => {});
+      if (cross) deckSwap(blend); else cutTail();
+      eqApply(); P.playing(); au.src = trackUrl(t.id); speed(au); au.play().catch(() => {});
     }
     started(t);
   }
   function started(t) {
+    armed = true; heard = 0; counted = false; tick = null;
     recent = [t.id, ...recent.filter(x => x !== t.id)].slice(0, 12); store.set('recent', recent);
     meta(t);
-    player(); const h = $('#recent').hidden; recentBar(); if (h !== $('#recent').hidden) render(); else marks(); if (lyr) lyrDlg(); // pasek zabiera wysokość, więc strona listy liczy się od nowa
+    player(); const h = $('#recent').hidden; recentBar(); if (h !== $('#recent').hidden) render(); else marks(); if (!$('#dlg').hidden) { if (view === 'full') fullDlg(); else if (view === 'que') queDlg(); } // pasek zabiera wysokość, więc strona listy liczy się od nowa
   }
   // Nakładka multimediów systemu przyjmuje okładkę tylko jako blob:
   let artUrl = '';
@@ -84,20 +103,31 @@
     set(''); if (!t.cover) return;
     try { const u = URL.createObjectURL(await (await fetch(coverUrl(t.cover))).blob()); if (cur() !== t) { URL.revokeObjectURL(u); return; } if (artUrl) URL.revokeObjectURL(artUrl); artUrl = u; set(u); } catch { /* bez okładki */ }
   }
-  function step(d, auto) {
+  function step(d, auto, cross) {
     if (!queue.length) return;
-    if (auto && repeat === 2) { au.currentTime = 0; au.play().catch(() => {}); return; }
+    if (auto && repeat === 2) { au.currentTime = 0; heard = 0; counted = false; au.play().catch(() => {}); return; }
     if (d < 0 && au.currentTime > 4) { au.currentTime = 0; return; }
     let n = pos + d;
     if (n >= order.length) { if (auto && !repeat) { au.pause(); return; } n = 0; } else if (n < 0) n = order.length - 1;
-    pos = n; start();
+    pos = n; start(cross);
   }
   function toggle() { if (!cur()) { const l = tracks(); if (l.length) playList(l.map(t => t.id), 0); return; } if (au.paused) { audioOn(); P.playing(); au.play().catch(() => {}); } else au.pause(); }
-  au.addEventListener('playing', () => { fails = 0; });
-  for (const e of ['play', 'pause']) au.addEventListener(e, () => { playIcon(); marks(); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = au.paused ? 'paused' : 'playing'; });
-  au.addEventListener('ended', () => step(1, true));
-  au.addEventListener('error', () => { if (!cur()) return; toast(T('Nie udało się odtworzyć pliku.')); if (++fails < Math.min(5, queue.length)) setTimeout(() => step(1), 900); });
-  au.addEventListener('timeupdate', () => { seekUi(); lyrMark(); }); au.addEventListener('durationchange', seekUi);
+  function wire(el) {
+    const on = (n, f) => el.addEventListener(n, () => { if (el === au) f(); }); // cichnący utwór nie steruje programem
+    on('playing', () => { fails = 0; });
+    for (const e of ['play', 'pause']) on(e, () => { if (au.paused) cutTail(); playIcon(); marks(); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = au.paused ? 'paused' : 'playing'; });
+    on('ended', () => step(1, true));
+    on('error', () => { if (!cur()) return; toast(T('Nie udało się odtworzyć pliku.')); if (++fails < Math.min(5, queue.length)) setTimeout(() => step(1), 900); });
+    on('timeupdate', () => { seekUi(); lyrMark(); count(); maybeBlend(); }); on('durationchange', seekUi); return el;
+  }
+  wire(au);
+  /* Statystyki tylko na tym urządzeniu: utwór liczy się po 30 sekundach słuchania albo po połowie. Na Androidzie liczy odtwarzacz, także w tle. */
+  let heard = 0, counted = false, tick = null; const month = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
+  function count() {
+    if (R || counted || au.paused) { tick = null; return; } const n = performance.now(), c = au.currentTime, d = isFinite(au.duration) ? au.duration : 0;
+    if (tick) { const x = c - tick[1]; if (x > 0 && Math.abs(x - (n - tick[0]) / 1000 * au.playbackRate) < 1) heard += x; } tick = [n, c]; // przewijanie się nie liczy
+    if (d && heard >= Math.min(30, d / 2)) { counted = true; const p = store.get('plays', {}), m = p[month()] = p[month()] || {}, id = cur().id; m[id] = (m[id] || 0) + 1; store.set('plays', p); }
+  }
   if (!R && 'mediaSession' in navigator) for (const [k, f] of [['play', toggle], ['pause', toggle], ['previoustrack', () => step(-1)], ['nexttrack', () => step(1)], ['seekto', e => { au.currentTime = e.seekTime; }]]) try { navigator.mediaSession.setActionHandler(k, f); } catch { /* nieobsługiwane */ }
   function sleep(min) {
     clearTimeout(sleepT); sleepAt = min ? Date.now() + min * 60000 : 0;
@@ -109,7 +139,7 @@
   /* ---------- widoki ---------- */
   const time = s => { s = Math.floor(s || 0); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, z = String(s % 60).padStart(2, '0'); return h ? h + ':' + String(m).padStart(2, '0') + ':' + z : m + ':' + z; };
   const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
-  const cover = (t, cls) => `<span class="logo ${cls || ''} ${t && t.cover ? 'img' : ''}"><span class="ph" style="--h:${hue(t ? t.album || t.artist || t.title : '')}">${IC.note}</span>${t && t.cover ? `<img alt="" src="${coverUrl(t.cover)}">` : ''}</span>`;
+  const cover = (t, cls, more) => `<span class="logo ${cls || ''} ${t && t.cover ? 'img' : ''}" ${more || ''}><span class="ph" style="--h:${hue(t ? t.album || t.artist || t.title : '')}">${IC.note}</span>${t && t.cover ? `<img alt="" src="${coverUrl(t.cover)}">` : ''}</span>`;
   const col = new Intl.Collator(lang, { sensitivity: 'base', numeric: true }), norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/gi, 'l').toLowerCase();
   const albumKey = t => (t.aartist || '') + '\u0001' + t.album;
   function tracks() {
@@ -137,7 +167,7 @@
     const n = tab === 'svc' ? '' : `<label class="search">${IC.find}<input id="q" type="search" placeholder="${esc(T('Szukaj w moich plikach…'))}" value="${esc(q)}"></label>`;
     const f = document.activeElement && document.activeElement.id === 'q', at = f ? $('#q').selectionStart : 0;
     $('#bar').innerHTML = `<div id="crumbs">${sub ? btn('back', 'left', T('Wróć')) : ''}<b>${esc(sub ? sub.name : { svc: T('Serwisy'), trk: T('Utwory'), alb: T('Albumy'), art: T('Wykonawcy'), lst: T('Listy odtwarzania'), fav: T('Ulubione') }[tab])}</b><small id="cnt">${lib.scanning && tab !== 'svc' ? esc(T('Skanowanie…')) : count === null ? '' : count}</small></div>${n}
-      ${tab !== 'lst' ? '' : sub ? btn('exp', 'exp', T('Eksportuj listę (M3U)')) + btn('dell', 'trash', T('Usuń listę')) : btn('newl', 'plus', T('Nowa lista')) + btn('imp', 'imp', T('Importuj listę (M3U)'))}${tab === 'svc' ? '' : P.kind === 'android' ? btn('scan', 'rep', T('Odśwież bibliotekę')) : btn('folders', 'folder', T('Foldery z muzyką'))}${pages > 1 ? `<div id="pager"><button type="button" data-a="pg" data-d="-1" ${page ? '' : 'disabled'} aria-label="${esc(T('Poprzednia strona'))}">${IC.left}</button><span>${page + 1} / ${pages}</span><button type="button" data-a="pg" data-d="1" ${page < pages - 1 ? '' : 'disabled'} aria-label="${esc(T('Następna strona'))}">${IC.right}</button></div>` : ''}`;
+      ${tab === 'trk' && !sub ? btn('stat', 'chart', T('Najczęściej słuchane'), '', 'data-s="m"') : ''}${tab !== 'lst' ? '' : sub ? btn('exp', 'exp', T('Eksportuj listę (M3U)')) + btn('dell', 'trash', T('Usuń listę')) : btn('newl', 'plus', T('Nowa lista')) + btn('imp', 'imp', T('Importuj listę (M3U)'))}${tab === 'svc' ? '' : P.kind === 'android' ? btn('scan', 'rep', T('Odśwież bibliotekę')) : btn('folders', 'folder', T('Foldery z muzyką'))}${pages > 1 ? `<div id="pager"><button type="button" data-a="pg" data-d="-1" ${page ? '' : 'disabled'} aria-label="${esc(T('Poprzednia strona'))}">${IC.left}</button><span>${page + 1} / ${pages}</span><button type="button" data-a="pg" data-d="1" ${page < pages - 1 ? '' : 'disabled'} aria-label="${esc(T('Następna strona'))}">${IC.right}</button></div>` : ''}`;
     if (f && $('#q')) { $('#q').focus(); $('#q').setSelectionRange(at, at); }
   }
   function services() {
@@ -207,31 +237,109 @@
   const idle = () => { $('#player').hidden = tab === 'svc' && !!P.svcPlace && !cur() && !document.documentElement.classList.contains('mini'); };
   function player() {
     const t = cur(), m = document.documentElement.classList.contains('mini'), r = [T('Powtarzanie: wyłączone'), T('Powtarzanie: wszystko'), T('Powtarzanie: jeden utwór')][repeat];
-    $('#player').innerHTML = `${cover(t, 'big')}<div class="now"><b>${esc(t ? t.title : T('Wybierz utwór albo otwórz serwis'))}</b><span class="np">${esc(t ? [t.artist || T('Nieznany wykonawca'), t.album].filter(Boolean).join(' · ') : '')}</span><div class="seek"><span id="a">0:00</span><input id="sk" type="range" min="0" max="1000" value="0" aria-label="${esc(T('Pozycja w utworze'))}" ${t ? '' : 'disabled'}><span id="b">0:00</span></div></div>
+    $('#player').innerHTML = `${cover(t, 'big', t && !m ? `role="button" tabindex="0" data-a="full" title="${esc(T('Pełny ekran'))}" aria-label="${esc(T('Pełny ekran'))}"` : '')}<div class="now"><b>${esc(t ? t.title : T('Wybierz utwór albo otwórz serwis'))}</b><span class="np">${esc(t ? [t.artist || T('Nieznany wykonawca'), t.album].filter(Boolean).join(' · ') : '')}</span><div class="seek"><span id="a">0:00</span><input id="sk" type="range" min="0" max="1000" value="0" aria-label="${esc(T('Pozycja w utworze'))}" ${t ? '' : 'disabled'}><span id="b">0:00</span><em class="ql"></em></div></div>
       <div class="ctl">${btn('shuf', 'shuf', T('Losowo'), 'hm ' + (shuffle ? 'on' : ''), `aria-pressed="${shuffle}"`)}${btn('prev', 'prev', T('Poprzedni'))}<button type="button" class="main" data-a="play"></button>${btn('next', 'next', T('Następny'))}${btn('rep', repeat === 2 ? 'rep1' : 'rep', r, 'hm ' + (repeat ? 'on' : ''))}</div>
-      <div class="side">${t && !m ? heart(t.id, 'ic hm') + btn('lyr', 'lyr', T('Tekst utworu'), 'hm') : ''}${btn('eq', 'eq', T('Korektor'), 'hm')}${btn('sleep', 'sleep', sleepAt ? T('Timer snu: {n} min', { n: Math.ceil((sleepAt - Date.now()) / 60000) }) : T('Timer snu'), 'hm ' + (sleepAt ? 'on' : ''))}${P.kind ? '' : btn('mini', 'mini', m ? T('Wróć do pełnego okna') : T('Miniodtwarzacz'), m ? 'on' : '')}<span class="vol hm">${IC.vol.replace('<svg', '<svg width="20" height="20"')}<input id="vl" type="range" min="0" max="100" value="${Math.round(au.volume * 100)}" aria-label="${esc(T('Głośność'))}"></span></div>`;
-    playIcon(); seekUi(); idle(); place();
+      <div class="side">${t && !m ? heart(t.id, 'ic hm') + btn('lyr', 'lyr', T('Tekst utworu'), 'hm nt') + btn('que', 'que', T('Kolejka'), 'hm') : ''}${btn('eq', 'eq', T('Dźwięk'), 'hm ' + (fxOn() ? 'on' : ''))}${btn('sleep', 'sleep', sleepAt ? T('Timer snu: {n} min', { n: Math.ceil((sleepAt - Date.now()) / 60000) }) : T('Timer snu'), 'hm ' + (sleepAt ? 'on' : ''))}${P.kind ? '' : btn('mini', 'mini', m ? T('Wróć do pełnego okna') : T('Miniodtwarzacz'), m ? 'on' : '')}<span class="vol hm">${IC.vol.replace('<svg', '<svg width="20" height="20"')}<input id="vl" type="range" min="0" max="100" value="${Math.round(au.volume * 100)}" aria-label="${esc(T('Głośność'))}"></span></div>`;
+    playIcon(); seekUi(); idle(); place(); quality();
   }
-  function playIcon() { const b = $('#player .main'); if (b) { b.innerHTML = au.paused ? IC.play : IC.pause; b.title = b.ariaLabel = au.paused ? T('Odtwórz') : T('Pauza'); } }
+  function playIcon() { document.querySelectorAll('#player .main, .full .main').forEach(b => { b.innerHTML = au.paused ? IC.play : IC.pause; b.title = b.ariaLabel = au.paused ? T('Odtwórz') : T('Pauza'); }); }
   let drag = false;
-  function seekUi() { const s = $('#sk'); if (!s) return; const d = isFinite(au.duration) ? au.duration : (cur() || {}).dur || 0; if (!drag) { s.value = d ? Math.round(au.currentTime / d * 1000) : 0; $('#a').textContent = time(au.currentTime); } $('#b').textContent = time(d); }
+  function seekUi() {
+    const d = isFinite(au.duration) ? au.duration : (cur() || {}).dur || 0;
+    for (const [k, x, y] of [['#sk', '#a', '#b'], ['#fsk', '#fa', '#fb']]) { const s = $(k); if (!s) continue; if (!drag) { s.value = d ? Math.round(au.currentTime / d * 1000) : 0; $(x).textContent = time(au.currentTime); } $(y).textContent = time(d); }
+  }
+  /* Co naprawdę gra: format, bity i częstotliwość z pliku, np. „FLAC 24 bit / 96 kHz”. */
+  let ql = { id: '', s: '' };
+  function qShow() { const t = cur(), v = t && ql.id === t.id ? ql.s : ''; document.querySelectorAll('.ql').forEach(e => { e.textContent = v; e.classList.toggle('hi', !!ql.hi); }); }
+  async function quality(f) {
+    const t = cur(); if (!t) return; if (ql.id !== t.id || f) { if (!f && R) return qShow(); if (!f) { ql = { id: t.id, s: '' }; f = P.quality ? await P.quality(t.id).catch(() => null) : null; if (cur() !== t) return; }
+      const n = x => String(Math.round(x * 10) / 10); ql = { id: t.id, hi: !!(f && f.lossless), s: !f || !f.codec ? '' : f.codec + ' ' + (f.lossless ? [f.bits && f.bits + ' bit', f.rate && n(f.rate / 1000) + ' kHz'] : [f.kbps && f.kbps + ' kb/s', f.rate && n(f.rate / 1000) + ' kHz']).filter(Boolean).join(' / ') }; }
+    qShow();
+  }
 
   /* ---------- okna i komunikaty ---------- */
   let tt; function toast(s) { const e = $('#toast'); e.textContent = s; e.hidden = false; clearTimeout(tt); tt = setTimeout(() => { e.hidden = true; }, 3500); }
-  let back = null;
-  function dialog(title, body) { lyr = null; if ($('#dlg').hidden) back = document.activeElement; $('#dlg').innerHTML = `<div class="box" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="dh"><b>${esc(title)}</b>${btn('close', 'x', T('Zamknij'))}</div>${body}</div>`; $('#dlg').hidden = false; $('#dlg button').focus(); }
-  function close() { $('#dlg').hidden = true; if ($('#dlg iframe')) $('#dlg').innerHTML = ''; lyr = null; if (back && back.isConnected) back.focus(); }
-  function eqDlg() { const LV = R ? '' : `<label class="chk"><input type="checkbox" id="lvl" ${level ? 'checked' : ''}>${esc(T('Wyrównaj głośność utworów (tagi ReplayGain)'))}</label>`; dialog(T('Korektor'), `<div class="eqz">${F.map((f, i) => `<label><input type="range" min="-12" max="12" step="1" value="${gains[i]}" data-eq="${i}">${f < 1000 ? f : f / 1000 + 'k'}</label>`).join('')}</div><div class="rowb">${PRE.map((p, i) => `<button type="button" class="btn ${String(p[1]) === String(gains) ? '' : 'off'}" data-a="pre" data-i="${i}">${esc(p[0])}</button>`).join('')}</div>${LV}`); }
+  let back = null, view = '';
+  function dialog(title, body, kind) { lyr = null; view = kind || ''; if ($('#dlg').hidden) back = document.activeElement; $('#dlg').innerHTML = `<div class="box ${kind || ''}" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="dh"><b>${esc(title)}</b>${btn('close', 'x', T('Zamknij'))}</div>${body}</div>`; $('#dlg').hidden = false; $('#dlg button').focus(); }
+  function close() { $('#dlg').hidden = true; if ($('#dlg iframe')) $('#dlg').innerHTML = ''; lyr = null; view = ''; if (back && back.isConnected) back.focus(); }
+  function eqDlg() {
+    const at = view === 'snd' ? $('.sbody').scrollTop : 0, sl = (id, n, min, max, st, v, txt) => `<label class="sl"><span>${esc(n)}</span><input type="range" id="${id}" min="${min}" max="${max}" step="${st}" value="${v}"><output>${txt}</output></label>`;
+    const ck = (id, on, n, d) => `<label class="chk"><input type="checkbox" id="${id}" ${on ? 'checked' : ''}><span>${esc(n)}${d ? `<small>${esc(d)}</small>` : ''}</span></label>`, chip = (a, i, n, on) => `<button type="button" class="btn ${on ? '' : 'off'}" data-a="${a}" data-i="${i}" aria-pressed="${on}">${esc(n)}</button>`;
+    dialog(T('Dźwięk'), `<div class="sbody"><h4>${esc(T('Korektor'))}</h4><div class="eqz">${F.map((f, i) => `<label><input type="range" min="-12" max="12" step="0.5" value="${gains[i]}" data-eq="${i}">${f < 1000 ? f : f / 1000 + 'k'}</label>`).join('')}</div><div class="rowb">${PRE.map((p, i) => chip('pre', i, p[0], String(p[1]) === String(gains))).join('')}</div>
+      <div class="rowb"><button type="button" class="btn off wi" data-a="prof">${IC.imp}<span>${esc(T('Wczytaj profil słuchawek'))}</span></button><small class="hint">${esc(T('Plik AutoEq albo Equalizer APO dla Twojego modelu słuchawek.'))}</small></div>
+      <h4>${esc(T('Tempo i pogłos'))}</h4><div class="rowb">${MOOD.map((p, i) => chip('mood', i, p[0], p[1] === fx.rate && p[2] === fx.hall)).join('')}</div>
+      ${sl('fxr', T('Tempo'), 0.5, 1.5, 0.05, fx.rate, pct(fx.rate))}${sl('fxh', T('Pogłos'), 0, 1, 0.05, fx.hall, pct(fx.hall))}${ck('fxk', fx.keep, T('Zachowaj wysokość dźwięku'))}
+      <h4>${esc(T('Głośność'))}</h4>${ck('fxn', fx.night, T('Tryb nocny'), T('Ścisza głośne fragmenty i podbija ciche.'))}${R ? '' : ck('lvl', level, T('Wyrównaj głośność utworów (tagi ReplayGain)')) + sl('fxb', T('Płynne przejścia'), 0, 12, 1, blend, secs(blend))}
+      <p class="dtext">${esc(T('Działa dla własnych plików. Serwisy mają swoje ustawienia dźwięku.'))}</p></div>`, 'snd');
+    $('.sbody').scrollTop = at;
+  }
+  const pct = v => Math.round(v * 100) + '%', secs = v => (v ? v + ' s' : T('Wyłączone'));
+  function profile() {
+    const i = document.createElement('input'); i.type = 'file'; i.hidden = true; if (!P.kind) i.accept = '.txt'; document.body.append(i); i.addEventListener('cancel', () => i.remove());
+    i.addEventListener('change', async () => { const f = i.files[0]; i.remove(); if (!f) return; const g = f.size < 1e6 ? S.readProfile(await f.text()) : null; if (!g) { toast(T('To nie jest profil słuchawek.')); return; } gains = g; store.set('eq', gains); eqApply(); if (view === 'snd') eqDlg(); toast(T('Wczytano profil: {s}', { s: f.name.replace(/\.[^.]*$/, '') })); });
+    i.click();
+  }
+  /* ---------- kolejka ---------- */
+  const QMAX = 200; let qFrom = 0;
+  function queDlg() {
+    const at = view === 'que' && $('.que') ? $('.que').scrollTop : 0; qFrom = Math.max(0, pos); const l = order.slice(qFrom, qFrom + QMAX).map(i => byId.get(queue[i])), rest = order.length - qFrom - l.length;
+    dialog(T('Kolejka'), `<div class="que">${l.map((t, i) => { const k = qFrom + i, n = t ? t.title : '?'; return `<div class="qi ${i ? '' : 'on'}" data-k="${k}">${i ? `<span class="grip" aria-hidden="true">${IC.grip}</span>` : `<span class="grip">${IC.note}</span>`}<button type="button" class="qt" data-a="qgo" data-k="${k}"><b>${esc(n)}</b><small>${esc(t ? t.artist || T('Nieznany wykonawca') : '')}</small></button>${i ? btn('qup', 'up', T('Wyżej'), '', `data-k="${k}" ${i > 1 ? '' : 'disabled'}`) + btn('qdn', 'down', T('Niżej'), '', `data-k="${k}" ${k < order.length - 1 ? '' : 'disabled'}`) + btn('qrm', 'x', T('Usuń z kolejki'), '', `data-k="${k}"`) : ''}</div>`; }).join('')}${l.length < 2 ? `<p class="dtext">${esc(T('Dalej nic nie ma. Dodaj utwór przyciskiem plus przy jego nazwie.'))}</p>` : ''}${rest > 0 ? `<p class="dtext">+ ${rest}</p>` : ''}</div>${l.length > 1 ? `<div class="rowb"><button type="button" class="btn off" data-a="qlist">${esc(T('Zapisz jako listę'))}</button><button type="button" class="btn off" data-a="qclr">${esc(T('Wyczyść następne'))}</button></div>` : ''}`, 'quebox');
+    view = 'que'; $('.que').scrollTop = at;
+  }
+  function qDone(show) { if (R) R.queue(order.map(i => queue[i]), pos); if (show !== false) queDlg(); }
+  function qMove(a, b) { if (a <= pos || b <= pos || a >= order.length || b >= order.length || a === b) return; order.splice(b, 0, order.splice(a, 1)[0]); qDone(); }
+  function qDrop(k, n) { const gone = order.splice(k, n).sort((a, b) => b - a), g = new Set(gone); const map = []; let j = 0; queue.forEach((_, i) => { map[i] = g.has(i) ? -1 : j++; }); queue = queue.filter((_, i) => !g.has(i)); order = order.map(i => map[i]); qDone(); }
+  function qAdd(id, next) { if (!cur()) return playList([id], 0); queue = [...queue, id]; order.splice(next ? pos + 1 : order.length, 0, queue.length - 1); qDone(false); }
+  document.addEventListener('pointerdown', e => {
+    const g = e.target.closest && e.target.closest('.qi:not(.on) .grip'); if (!g || e.button) return; e.preventDefault();
+    const row = g.parentElement, box = row.parentElement, from = +row.dataset.k; row.classList.add('drag');
+    const move = m => {
+      const o = box.getBoundingClientRect(); if (m.clientY < o.top + 30) box.scrollTop -= 12; else if (m.clientY > o.bottom - 30) box.scrollTop += 12;
+      const rows = [...box.querySelectorAll('.qi:not(.on):not(.drag)')], next = rows.find(x => { const r = x.getBoundingClientRect(); return m.clientY < r.top + r.height / 2; });
+      if (next) { if (row.nextElementSibling !== next) next.before(row); } else if (rows.length && rows[rows.length - 1].nextElementSibling !== row) rows[rows.length - 1].after(row);
+    };
+    const end = () => { document.removeEventListener('pointermove', move); for (const n of ['pointerup', 'pointercancel']) document.removeEventListener(n, end); if (!row.isConnected) return; row.classList.remove('drag'); const to = qFrom + [...box.querySelectorAll('.qi')].indexOf(row); if (to !== from) qMove(from, to); };
+    document.addEventListener('pointermove', move); for (const n of ['pointerup', 'pointercancel']) document.addEventListener(n, end); // wiersz zmienia miejsce, więc słucha cały dokument
+  });
+  /* ---------- najczęściej słuchane ---------- */
+  function statDlg(span) {
+    const p = R ? R.plays() : store.get('plays', {}), m = month(), n = new Map();
+    for (const [k, v] of Object.entries(p)) if (span === 'all' || (span === 'y' ? k.slice(0, 4) === m.slice(0, 4) : k === m)) for (const [id, c] of Object.entries(v)) if (byId.has(id)) n.set(id, (n.get(id) || 0) + c);
+    const l = [...n].sort((a, b) => b[1] - a[1]), sum = l.reduce((a, x) => a + x[1], 0), top = l.slice(0, 10), max = top.length ? top[0][1] : 1;
+    dialog(T('Najczęściej słuchane'), `<div class="rowb">${[['m', T('Ten miesiąc')], ['y', T('Ten rok')], ['all', T('Od początku')]].map(([k, x]) => `<button type="button" class="btn ${k === span ? '' : 'off'}" data-a="stat" data-s="${k}" aria-pressed="${k === span}">${esc(x)}</button>`).join('')}</div>
+      <div class="tops">${top.map(([id, c], i) => { const t = byId.get(id); return `<button type="button" class="tp" data-a="top" data-i="${i}" style="--w:${Math.round(c / max * 100)}%"><i>${i + 1}</i>${cover(t, 'sm')}<span><b>${esc(t.title)}</b><small>${esc(t.artist || T('Nieznany wykonawca'))}</small></span><em>${c}×</em></button>`; }).join('') || `<p class="dtext">${esc(T('Jeszcze nic tu nie ma. Utwór liczy się po 30 sekundach słuchania.'))}</p>`}</div>${top.length ? `<p class="dtext">${esc(T('Odtworzenia: {n}. Różne utwory: {m}.', { n: sum, m: l.length }))} ${esc(T('Liczone tylko na tym urządzeniu.'))}</p>` : ''}`);
+    tops = top.map(x => x[0]);
+  }
+  let tops = [];
+  /* ---------- pełny ekran: okładka, tekst i kolory z okładki ---------- */
+  let tint = { c: '', v: null };
+  async function colors(t) {
+    if (!t.cover) { const h = hue(t.album || t.artist || t.title); return [`hsl(${h} 55% 30%)`, `hsl(${(h + 40) % 360} 55% 16%)`]; }
+    if (tint.c === t.cover && tint.v) return tint.v;
+    try {
+      const im = new Image(); im.src = coverUrl(t.cover); await im.decode(); const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, 32, 32);
+      const d = x.getImageData(0, 0, 32, 32).data, b = Array.from({ length: 18 }, () => [0, 0, 0]); let gray = 0;
+      for (let i = 0; i < d.length; i += 4) { const r = d[i] / 255, g = d[i + 1] / 255, u = d[i + 2] / 255, mx = Math.max(r, g, u), mn = Math.min(r, g, u), s = mx - mn; gray += mx; if (s < 0.08) continue; const h = (mx === r ? (g - u) / s + 6 : mx === g ? (u - r) / s + 2 : (r - g) / s + 4) * 60 % 360, k = b[Math.floor(h / 20)]; k[0] += s; k[1] += h * s; k[2] += s * s; }
+      const o = b.filter(k => k[0] > 6).sort((p, q) => q[0] - p[0]).map(k => [k[1] / k[0], Math.min(70, 25 + k[2] / k[0] * 70)]), l = Math.round(16 + gray / 1024 * 14);
+      const v = o.length ? [`hsl(${Math.round(o[0][0])} ${Math.round(o[0][1])}% ${l}%)`, `hsl(${Math.round((o[1] || o[0])[0])} ${Math.round((o[1] || o[0])[1])}% 12%)`] : [`hsl(220 8% ${l}%)`, 'hsl(220 8% 11%)'];
+      tint = { c: t.cover, v }; return v;
+    } catch { return ['hsl(220 30% 24%)', 'hsl(220 30% 12%)']; }
+  }
+  async function fullDlg() {
+    const t = cur(); if (!t) return; const [r, c] = await Promise.all([P.lyrics(t.id).catch(() => null), colors(t)]); if (cur() !== t) return;
+    const has = r && (r.sync || r.text), act = document.activeElement, keep = view === 'full' && act && act.closest('.full') && act.dataset.a;
+    dialog(t.title, `<div class="fcov">${cover(t, 'huge')}<h2>${esc(t.title)}</h2><p>${esc([t.artist || T('Nieznany wykonawca'), t.album].filter(Boolean).join(' · '))}</p><em class="ql"></em></div>
+      <div class="lyr" tabindex="0">${r && r.sync ? r.sync.map(l => `<button type="button" data-a="lseek" data-t="${l.t}">${esc(l.x) || '♪'}</button>`).join('') : r && r.text ? `<p>${esc(r.text)}</p>` : `<p class="dtext">${esc(T('Ten plik nie ma tekstu. Dodaj go w tagach albo umieść obok plik LRC o tej samej nazwie.'))}</p>`}</div>
+      <div class="fctl"><div class="seek"><span id="fa">0:00</span><input id="fsk" type="range" min="0" max="1000" value="0" aria-label="${esc(T('Pozycja w utworze'))}"><span id="fb">0:00</span></div><div class="ctl">${btn('que', 'que', T('Kolejka'))}${btn('prev', 'prev', T('Poprzedni'))}<button type="button" class="main" data-a="play"></button>${btn('next', 'next', T('Następny'))}${btn('eq', 'eq', T('Dźwięk'))}</div></div>`, 'full' + (has ? '' : ' nolyr'));
+    view = 'full'; const b = $('#dlg .full'); b.style.setProperty('--c1', c[0]); b.style.setProperty('--c2', c[1]); (keep && $(`.full [data-a=${keep}]`) || $('.full .main')).focus({ preventScroll: true });
+    lyr = { s: r && r.sync || [], i: -1 }; lyrMark(); playIcon(); seekUi(); qShow();
+  }
   function sleepDlg() { dialog(T('Timer snu'), `<div class="rowb">${[15, 30, 45, 60, 90].map(n => `<button type="button" class="btn off" data-a="slp" data-n="${n}">${esc(T('{n} min', { n }))}</button>`).join('')}<button type="button" class="btn" data-a="slp" data-n="0">${esc(T('Wyłącz'))}</button></div>`); }
   function foldersDlg() { dialog(T('Foldery z muzyką'), `${lib.folders.map((f, i) => `<div class="fl"><span title="${esc(f)}">${esc(f)}</span>${btn('rmf', 'x', T('Usuń folder z listy'), '', `data-i="${i}"`)}</div>`).join('')}${P.kind === 'web' && !P.remembers ? `<p class="dtext">${esc(T('Ta przeglądarka nie zapamiętuje plików. Po ponownym otwarciu strony dodaj je jeszcze raz.'))}</p>` : ''}<div class="rowb">${P.kind === 'web' && !P.canFolder ? '' : `<button type="button" class="btn" data-a="add">${esc(T('Dodaj folder'))}</button>`}${P.kind === 'web' ? `<button type="button" class="btn" data-a="files">${esc(T('Dodaj pliki'))}</button>` : ''}<button type="button" class="btn off" data-a="scan">${esc(T('Odśwież bibliotekę'))}</button></div>`); }
-  function newlDlg(id) { dialog(T('Nowa lista'), `<form id="nl" data-id="${id || ''}" class="rowb"><input id="nln" class="tin" maxlength="80" placeholder="${esc(T('Nazwa listy'))}" aria-label="${esc(T('Nazwa listy'))}"><button class="btn">${esc(T('Utwórz'))}</button></form>`); $('#nln').focus(); }
-  function addlDlg(id) { if (!lists.length) return newlDlg(id); dialog(T('Dodaj do listy'), `<div class="lls">${lists.map(l => `<button type="button" class="ci" data-a="putl" data-l="${l.id}" data-id="${id}">${IC.list}<span>${esc(l.name)}</span><small>${l.ids.length}</small></button>`).join('')}</div><div class="rowb"><button type="button" class="btn" data-a="newl" data-id="${id}">${esc(T('Nowa lista'))}</button></div>`); }
+  const newForm = id => `<form id="nl" data-id="${id || ''}" class="rowb"><input id="nln" class="tin" maxlength="80" placeholder="${esc(T('Nazwa listy'))}" aria-label="${esc(T('Nazwa listy'))}"><button class="btn">${esc(T('Utwórz'))}</button></form>`;
+  function newlDlg(id) { dialog(T('Nowa lista'), newForm(id)); $('#nln').focus(); }
+  function addlDlg(id) { const t = byId.get(id); dialog(t ? t.title : T('Dodaj do listy'), `<div class="lls"><button type="button" class="ci" data-a="qnext" data-id="${id}">${IC.next}<span>${esc(T('Odtwórz jako następny'))}</span></button><button type="button" class="ci" data-a="qlast" data-id="${id}">${IC.que}<span>${esc(T('Dodaj na koniec kolejki'))}</span></button></div><h4>${esc(T('Dodaj do listy'))}</h4>` + (lists.length ? `<div class="lls">${lists.map(l => `<button type="button" class="ci" data-a="putl" data-l="${l.id}" data-id="${id}">${IC.list}<span>${esc(l.name)}</span><small>${l.ids.length}</small></button>`).join('')}</div><div class="rowb"><button type="button" class="btn" data-a="newl" data-id="${id}">${esc(T('Nowa lista'))}</button></div>` : newForm(id))); }
   function addList(name, ids) { const l = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, ids }; lists.push(l); saveLists(); return l; }
-  async function lyrDlg() {
-    const t = cur(); if (!t) return; const r = await P.lyrics(t.id); if (cur() !== t) return;
-    dialog(t.title, `<div class="lyr" tabindex="0">${r && r.sync ? r.sync.map(l => `<button type="button" data-a="lseek" data-t="${l.t}">${esc(l.x) || '♪'}</button>`).join('') : r && r.text ? `<p>${esc(r.text)}</p>` : `<p class="dtext">${esc(T('Ten plik nie ma tekstu. Dodaj go w tagach albo umieść obok plik LRC o tej samej nazwie.'))}</p>`}</div>`);
-    lyr = { s: r && r.sync || [], i: -1 }; lyrMark();
-  }
   function lyrMark() {
     if (!lyr || !lyr.s.length) return; let i = -1; while (i + 1 < lyr.s.length && lyr.s[i + 1].t <= au.currentTime + 0.15) i++;
     if (i === lyr.i) return; lyr.i = i; const el = $('.lyr'); el.querySelectorAll('.on').forEach(x => x.classList.remove('on')); const c = el.children[i]; if (c) { c.classList.add('on'); el.scrollTo({ top: c.offsetTop - el.clientHeight / 2 + c.clientHeight / 2, behavior: 'smooth' }); }
@@ -254,6 +362,7 @@
   }
 
   function setLib(l) { lib = l; byId = new Map(l.tracks.map(t => [t.id, t])); render(); if (!$('#dlg').hidden && $('.fl')) foldersDlg(); }
+  let pend = null; const refocus = (a, k) => { const b = $(`.que [data-a=${a}][data-k="${k}"]:not(:disabled)`) || $(`.que [data-a=qgo][data-k="${k}"]`) || $('#dlg button'); if (b) b.focus(); };
   const act = {
     tab: d => { tab = d.k; store.set('tab', tab); sub = null; page = 0; q = ''; render(); }, back: () => { sub = null; page = 0; q = ''; render(); }, pg: d => { page += +d.d; render(); },
     svc: d => openSvc(d.id), sback: () => P.svcNav('back'), sre: () => { site.failed = false; P.svcNav('reload'); services(); }, sout: () => { P.svcNav('browser'); }, alt: d => P.openService(d.id, d.h), about: aboutDlg, how: howDlg, close, folders: foldersDlg, eq: eqDlg, sleep: sleepDlg,
@@ -262,7 +371,10 @@
     add: () => P.addFolder().then(ok => { if (ok) { lib.scanning = true; close(); if (tab === 'svc') tab = 'trk'; render(); } }), scan: () => { lib.scanning = true; P.rescan(); close(); render(); }, rmf: d => { lib.scanning = true; P.removeFolder(+d.i); },
     trk: d => playList(tracks().map(t => t.id), +d.i), grp: d => { const g = groups()[+d.i]; sub = { kind: tab, key: g.key, name: g.name }; page = 0; q = ''; render(); }, rec: d => playList([d.id], 0), more: () => { moreRecent = !moreRecent; render(); },
     fav: d => { if (!favs.delete(d.id)) favs.add(d.id); store.set('fav', [...favs]); render(); player(); },
-    newl: d => newlDlg(d.id), addl: d => addlDlg(d.id), lyr: lyrDlg, lseek: d => { au.currentTime = +d.t; },
+    newl: d => newlDlg(d.id), addl: d => addlDlg(d.id), lyr: fullDlg, full: fullDlg, que: queDlg, prof: profile, mood: d => { const m = MOOD[+d.i]; setFx({ rate: m[1], hall: m[2] }); eqDlg(); },
+    stat: d => statDlg(d.s), top: d => { const l = tops; close(); playList(l, +d.i); }, qnext: d => { qAdd(d.id, true); close(); toast(T('Zagra jako następny.')); }, qlast: d => { qAdd(d.id); close(); toast(T('Dodano do kolejki.')); },
+    qgo: d => { if (+d.k === pos) return toggle(); pos = +d.k; start(); }, qup: d => { qMove(+d.k, +d.k - 1); refocus('qup', +d.k - 1); }, qdn: d => { qMove(+d.k, +d.k + 1); refocus('qdn', +d.k + 1); }, qrm: d => { qDrop(+d.k, 1); refocus('qrm', +d.k); }, qclr: () => qDrop(pos + 1, order.length),
+    qlist: () => { const ids = [...new Set(order.slice(pos).map(i => queue[i]))]; newlDlg(); $('#nl').onsubmit = () => { pend = ids; }; }, lseek: d => { au.currentTime = +d.t; },
     putl: d => { const l = listOf(d.l); if (l && !l.ids.includes(d.id)) { l.ids.push(d.id); saveLists(); } close(); toast(T('Dodano do listy: {s}', { s: l.name })); },
     rml: d => { const l = listOf(sub.key); l.ids = l.ids.filter(i => i !== d.id); saveLists(); render(); },
     dell: () => { if (!confirm(T('Usunąć listę „{s}”?', { s: sub.name }))) return; lists = lists.filter(l => l.id !== sub.key); saveLists(); sub = null; page = 0; render(); },
@@ -275,14 +387,15 @@
   document.addEventListener('click', e => { if (e.target.id === 'dlg') return close(); const b = e.target.closest('[data-a]'); if (b) act[b.dataset.a](b.dataset); });
   document.addEventListener('input', e => {
     const t = e.target;
-    if (t.id === 'q') { q = t.value.trim(); page = 0; render(); } else if (t.id === 'vl') { au.volume = t.value / 100; store.set('vol', au.volume); }
-    else if (t.id === 'sk') { drag = true; $('#a').textContent = time(t.value / 1000 * (au.duration || 0)); } else if (t.dataset.eq) { gains[+t.dataset.eq] = +t.value; store.set('eq', gains); eqApply(); }
+    if (t.id === 'q') { q = t.value.trim(); page = 0; render(); } else if (t.id === 'vl') { au.volume = t.value / 100; if (tail) tail.volume = au.volume; store.set('vol', au.volume); }
+    else if (t.id === 'sk' || t.id === 'fsk') { drag = true; $(t.id === 'sk' ? '#a' : '#fa').textContent = time(t.value / 1000 * (au.duration || 0)); } else if (t.dataset.eq) { gains[+t.dataset.eq] = +t.value; store.set('eq', gains); eqApply(); }
+    else if (t.id === 'fxr') { setFx({ rate: +t.value }); t.nextElementSibling.textContent = pct(fx.rate); } else if (t.id === 'fxh') { setFx({ hall: +t.value }); t.nextElementSibling.textContent = pct(fx.hall); } else if (t.id === 'fxb') { blend = +t.value; store.set('blend', blend); t.nextElementSibling.textContent = secs(blend); }
   });
-  document.addEventListener('submit', e => { e.preventDefault(); const n = $('#nln').value.trim(), id = e.target.dataset.id; if (!n) return; addList(n, id ? [id] : []); close(); render(); if (id) toast(T('Dodano do listy: {s}', { s: n })); });
-  document.addEventListener('change', e => { if (e.target.id === 'lvl') { level = e.target.checked; store.set('level', level); eqApply(); } if (e.target.id === 'sk') { drag = false; if (isFinite(au.duration)) au.currentTime = e.target.value / 1000 * au.duration; } });
+  document.addEventListener('submit', e => { e.preventDefault(); const n = $('#nln').value.trim(), id = e.target.dataset.id; if (!n) return; addList(n, pend || (id ? [id] : [])); if (pend) toast(T('Zapisano.')); pend = null; close(); render(); if (id) toast(T('Dodano do listy: {s}', { s: n })); });
+  document.addEventListener('change', e => { if (e.target.id === 'fxk') setFx({ keep: e.target.checked }); if (e.target.id === 'fxn') setFx({ night: e.target.checked }); if (e.target.matches('[data-eq], #fxr, #fxh')) { const i = e.target.id || e.target.dataset.eq; eqDlg(); (document.getElementById(i) || $(`[data-eq="${i}"]`)).focus({ preventScroll: true }); } if (e.target.id === 'lvl') { level = e.target.checked; store.set('level', level); eqApply(); } if (e.target.id === 'sk' || e.target.id === 'fsk') { drag = false; if (isFinite(au.duration)) au.currentTime = e.target.value / 1000 * au.duration; } });
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && !$('#dlg').hidden) return close();
-    const st = e.target.closest && e.target.closest('.st');
+    const st = e.target.closest && e.target.closest('.st, .logo.big[role]');
     if (st && e.target === st && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); return st.click(); }
     if (/INPUT|BUTTON|SELECT/.test(e.target.tagName) || !$('#dlg').hidden) return;
     if (e.key === ' ') { e.preventDefault(); toggle(); } else if (e.key === 'ArrowRight' && cur()) au.currentTime += 10; else if (e.key === 'ArrowLeft' && cur()) au.currentTime -= 10;
@@ -300,12 +413,12 @@
     if (s.ids && s.ids.length && String(s.ids) !== String(order.map(i => queue[i]))) { queue = s.ids; order = queue.map((_, i) => i); pos = -1; }
     if (s.i >= 0 && s.i < order.length && s.i !== pos) { pos = s.i; if (cur()) started(cur()); }
   }
-  if (R) { P.on('state', s => { au.sync(s); follow(s); }); P.on('perr', () => toast(T('Nie udało się odtworzyć pliku.'))); }
+  if (R) { P.on('state', s => { au.sync(s); follow(s); if (s.fmt) quality(s.fmt); }); P.on('perr', () => toast(T('Nie udało się odtworzyć pliku.'))); }
   // przycisk „wstecz” w telefonie: zamknij okno, wróć z albumu, a dopiero potem wyjdź
   window.pakerBack = () => { if (!$('#dlg').hidden) { close(); return true; } if (sub) { act.back(); return true; } if (tab === 'svc' && now && site.back) { P.svcNav('back'); return true; } return false; };
   document.addEventListener('error', e => { if (e.target.tagName === 'IMG' && e.target.closest('.logo')) { const sv = e.target.closest('[data-a=svc]'), alt = P.iconAlt && sv && P.iconAlt(sv.dataset.id); if (alt && e.target.src !== alt) { e.target.src = alt; return; } e.target.closest('.logo').classList.remove('img'); e.target.remove(); } }, true);
   frame(); player(); render();
-  P.info().then(i => { info = i; ownSettings(); render(); if (P.svcPlace && begin !== 'mine' && i.services[begin] === 'app') openSvc(begin); }); P.lib().then(l => { setLib(l); if (R) R.state(); });
+  P.info().then(i => { info = i; ownSettings(); render(); if (P.svcPlace && begin !== 'mine' && i.services[begin] === 'app') openSvc(begin); }); P.lib().then(l => { setLib(l); if (R) { fxApply(); R.state(); } });
   // Stan DRM jest znany dopiero po przygotowaniu Widevine, więc serwisy odświeżają się także po powrocie do okna.
   addEventListener('focus', () => P.info().then(i => { if (JSON.stringify(i) !== JSON.stringify(info)) { info = i; if (tab === 'svc') services(); } }));
 })();

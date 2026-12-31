@@ -78,6 +78,10 @@ jobs:
           mkdir m; i=0; for e in mp3 flac m4a ogg; do i=$((i+1)); ffmpeg -v error -f lavfi -i "sine=frequency=$((300*i)):duration=60" -metadata title="Test $e" m/$i.$e; done
           printf '[00:00.10]pierwsza linia\n[00:01.00]druga linia\n[00:04.00]trzecia linia' > m/1.lrc
           node tests/web.mjs m
+          node tests/dzwiek.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: zrzuty-web, path: 'shots/*.png' }
       - uses: actions/upload-artifact@v4
         with: { name: web, path: dist-web, if-no-files-found: error }
   android:
@@ -114,7 +118,7 @@ jobs:
         run: |
           set -euo pipefail
           v=$(node -p "require('./desktop/package.json').version"); IFS=. read -r a b c <<< "$v"; code=$((10#$a*10000 + 10#$b*100 + 10#$c))
-          (cd android && gradle assembleRelease --no-daemon -PverName="$v" -PverCode="$code")
+          (cd android && gradle testReleaseUnitTest assembleRelease --no-daemon -PverName="$v" -PverCode="$code")
           cp android/app/build/outputs/apk/release/app-release.apk Music-Android.apk
           t="$ANDROID_HOME/build-tools/35.0.0"; "$t/apksigner" verify --print-certs Music-Android.apk | grep SHA-256
           "$t/aapt" dump badging Music-Android.apk | grep -F "package: name='io.github.jkusa87art.music' versionCode='$code' versionName='$v'"

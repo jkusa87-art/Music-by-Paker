@@ -24,6 +24,10 @@ for (const u of ['https://accounts.google.evil.io/', 'https://accounts.google.pl
   execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'sine=440:d=1', '-metadata', 'lyrics=Tekst w tagu', '-metadata', 'REPLAYGAIN_TRACK_GAIN=-6.50 dB', '-metadata', 'REPLAYGAIN_TRACK_PEAK=0.9', path.join(m, 'g.flac')]);
   const g = (await L.scan([path.join(d, 'm')], [], path.join(d, 'c'))).find(x => x.title === 'g'); assert.equal(g.gain, -6.5); assert.deepEqual(await L.lyrics(g.path), { text: 'Tekst w tagu' }); assert.equal(await L.lyrics(path.join(m, 'zepsuty.mp3')), null);
   const l = L.readM3u(Buffer.from(L.writeM3u([a, g])), d); assert.deepEqual(l, [a.path, g.path]); assert.deepEqual(L.readM3u(Buffer.from('\ufeff#EXTM3U\nm/x.mp3\nhttps://x/y.mp3\n'), d), [path.join(d, 'm', 'x.mp3')]);
+  // jakość pliku i profile słuchawek
+  assert.deepEqual(await L.quality(g.path), { codec: 'FLAC', lossless: true, bits: 16, rate: 44100, kbps: 0 }); const mp = await L.quality(a.path); assert.equal(mp.codec, 'MP3'); assert(!mp.lossless && mp.kbps > 0); assert.equal(await L.quality(path.join(m, 'zepsuty.mp3')), null);
+  const Z = require('../shared/sound'), pr = Z.readProfile('Preamp: -6 dB\nFilter 1: ON PK Fc 1000 Hz Gain 5,0 dB Q 1.41\nFilter 2: OFF PK Fc 100 Hz Gain 9 dB Q 1'), cv = Z.curve(pr); assert(Math.abs(cv[5] - 5) < 0.6 && Math.abs(cv[1]) < 0.6, String(cv));
+  const ge = Z.curve(Z.readProfile('GraphicEQ: 20 -4; 200 -4; 2000 2; 20000 2')); assert(Math.abs(ge[1] + 4) < 1 && Math.abs(ge[7] - 2) < 1, String(ge)); assert.equal(Z.readProfile('to nie profil'), null); assert(Z.readProfile('Filter 1: ON PK Fc 60 Hz Gain 40 dB Q 0.1').every(x => Math.abs(x) <= 12));
   // ikony serwisów: wybór najlepszej, odrzucenie nieobrazu, zapis
   const { Icons, find } = require('../desktop/icons'), png = fs.readFileSync(cover);
   assert.deepEqual(find('<link rel="icon" href="/m.png" sizes="32x32"><link href=//cdn.x.io/d.png rel=apple-touch-icon><link rel=icon href="http://zle/a.png"><link rel=stylesheet href=/a.css>', 'https://x.io/a/'), ['https://cdn.x.io/d.png', 'https://x.io/m.png', 'https://x.io/apple-touch-icon.png', 'https://x.io/favicon.ico']);

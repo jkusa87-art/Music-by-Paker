@@ -10,11 +10,13 @@
 - Ikony serwisów program pobiera ze stron tych serwisów przy pierwszym uruchomieniu i odświeża co 30 dni. Serwis widzi wtedy zwykłe wejście na stronę (adres IP), bez Twojego konta i ciasteczek. Na Androidzie i w przeglądarce ikony wczytują się po otwarciu zakładki Serwisy; gdy strona serwisu nie odda ikony, pobiera ją usługa ikon Google.
 - Blokada reklam (program na komputer) pobiera listy filtrów z serwerów uBlock Origin, AdGuard i EasyList. Serwery te widzą zwykłe pobranie pliku (adres IP), bez informacji o tym, czego słuchasz. Blokadę można wyłączyć w ustawieniach programu.
 - Teksty utworów są czytane tylko z Twoich plików.
+- „Najczęściej słuchane” to licznik odtworzeń Twoich plików. Powstaje i zostaje na tym urządzeniu, nikt poza Tobą go nie widzi.
 
 # Privacy – All Your Music by Paker
 
 - No Paker account, analytics or tracking; nothing is sent to us.
 - Folders, tracks, covers, favourites and settings stay on your device. Music files are not uploaded or changed. Lyrics are read only from your files.
+- “Most played” is a play counter for your own files. It is created and kept on this device only.
 - At startup the program opens the YouTube Music page (the service sees your IP address, as with any visit). In settings you can choose another service or your own music.
 - On Android, YouTube Music, SoundCloud and Bandcamp run inside the program window; the others open in their own app or the browser. In the web version services open in a new tab.
 - You sign in on the services’ own pages, under their privacy policies. The program does not read passwords. Cookies stay in a separate profile for each service, and you can delete them in the program.

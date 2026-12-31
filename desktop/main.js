@@ -191,6 +191,7 @@ else {
   handle('setTray', on => setTray(on)); handle('setAdblock', on => setAdblock(on));
   ipcMain.handle('adblockActive', e => { const w = sites.get('ytmusic'); return !!(conf.adblock && w && !w.webContents.isDestroyed() && e.sender === w.webContents); });
   handle('lyrics', id => { const t = byId.get(id); return t ? L.lyrics(t.path) : null; });
+  handle('quality', id => { const t = byId.get(id); return t ? L.quality(t.path) : null; });
   handle('importList', async () => {
     const r = await dialog.showOpenDialog(win, { properties: ['openFile'], defaultPath: app.getPath('music'), filters: [{ name: 'M3U', extensions: ['m3u', 'm3u8'] }] });
     if (r.canceled) return null;

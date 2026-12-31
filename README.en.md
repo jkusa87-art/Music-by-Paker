@@ -80,4 +80,6 @@ Something not working or missing? **[Write or record a voice message](https://pa
 - **Services**: YouTube Music, Spotify, TIDAL, Deezer, SoundCloud, Apple Music, Amazon Music, Qobuz and Bandcamp on their own pages, each with its own remembered session.
 - **Your files**: MP3, FLAC, M4A, AAC, OGG, Opus, WAV with tags, covers, albums, favourites, equaliser, sleep timer, mini player, M3U playlists and lyrics.
 - Starting music in one window pauses the others (except Microsoft Edge windows).
-- No ad blocking and no downloading from the services.
+- **Sound** (your own files): equaliser presets, headphone profiles (AutoEq, Equalizer APO), tempo, reverb and night mode; smooth transitions between tracks on desktop and in the browser.
+- **Queue and full screen** (your own files): drag to reorder, “Play next”, a full-screen view with lyrics and cover colours, file format and quality, most played tracks (counted on this device only).
+- No downloading from the services. Ad blocking on service pages can be turned off in the program settings.

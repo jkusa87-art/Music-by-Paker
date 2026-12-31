@@ -79,8 +79,10 @@ Coś nie działa albo czegoś brakuje? **[Napisz albo nagraj wiadomość głosow
 
 - **Serwisy:** YouTube Music, Spotify, TIDAL, Deezer, SoundCloud, Apple Music, Amazon Music, Qobuz i Bandcamp na ich własnych stronach, wewnątrz okna programu. Na start otwiera się YouTube Music (bez logowania); w ustawieniach można wybrać inny serwis albo własną muzykę. Każdy serwis ma osobną, zapamiętaną sesję.
 - **Własne pliki:** MP3, FLAC, M4A, AAC, OGG, Opus, WAV; tagi, okładki, albumy, wykonawcy, ulubione, korektor, timer snu, miniodtwarzacz, listy odtwarzania (M3U), teksty utworów (LRC i tagi), wyrównanie głośności (ReplayGain), praca w zasobniku, klawisze multimedialne.
+- **Dźwięk** (własne pliki): korektor z gotowymi ustawieniami i profilami słuchawek (AutoEq, Equalizer APO), tempo, pogłos, tryb nocny; na komputerze i w przeglądarce także płynne przejścia między utworami.
+- **Kolejka i pełny ekran** (własne pliki): układanie kolejki przeciąganiem, „Odtwórz jako następny”, pełny ekran z tekstem i kolorami okładki, format i jakość pliku, najczęściej słuchane (liczone tylko na tym urządzeniu).
 - Włączenie muzyki w jednym serwisie zatrzymuje pozostałe. Nie dotyczy to okien przeglądarki Edge.
-- Bez API serwisów, bez blokowania reklam i bez pobierania.
+- Bez API serwisów i bez pobierania. Blokadę reklam na stronach serwisów można wyłączyć w ustawieniach programu.
 
 ## Co działa gdzie
 | | Windows / Linux | Android | Przeglądarka |

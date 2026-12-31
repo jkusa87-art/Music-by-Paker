@@ -11,14 +11,20 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
+import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import org.json.JSONArray
+import org.json.JSONObject
+import java.util.Calendar
 import kotlin.math.ln
 import kotlin.math.pow
 
@@ -26,10 +32,16 @@ import kotlin.math.pow
 class MusicService : MediaSessionService() {
     companion object {
         private val F = doubleArrayOf(31.0, 62.0, 125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0, 8000.0, 16000.0)
+        private const val STEP = 2000L
         private var live: MusicService? = null
         private fun prefs(c: Context) = c.getSharedPreferences("music", Context.MODE_PRIVATE)
 
         fun equalizer(c: Context, gains: String) { prefs(c).edit().putString("eq", gains).apply(); live?.sound() }
+        fun effects(c: Context, rate: Float, keep: Boolean, hall: Float, night: Boolean) {
+            prefs(c).edit().putFloat("rate", rate).putBoolean("keep", keep).putFloat("hall", hall).putBoolean("night", night).apply(); live?.effects()
+        }
+        /** Ile razy zagrał utwór, miesiącami. Zostaje na tym urządzeniu. */
+        fun plays(c: Context): String = prefs(c).getString("plays", "{}") ?: "{}"
         /** Timer snu działa także przy zamkniętym oknie. */
         fun sleep(minutes: Int) { live?.timer(minutes) }
 
@@ -45,15 +57,23 @@ class MusicService : MediaSessionService() {
     private var eq: Equalizer? = null
     private var failures = 0
     private val clock = Handler(Looper.getMainLooper())
+    private val meter = Handler(Looper.getMainLooper())
+    private val fx = SoundFx()
+    private var heard = 0L
+    private var counted = false
 
     override fun onCreate() {
         super.onCreate()
-        val player = ExoPlayer.Builder(this)
+        val player = ExoPlayer.Builder(this, object : DefaultRenderersFactory(this) {
+            override fun buildAudioSink(c: Context, float: Boolean, params: Boolean): AudioSink =
+                DefaultAudioSink.Builder(c).setEnableFloatOutput(float).setEnableAudioTrackPlaybackParams(params).setAudioProcessors(arrayOf(fx)).build()
+        })
             .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), true)
             .setHandleAudioBecomingNoisy(true).setWakeMode(C.WAKE_MODE_LOCAL).build()
         player.addListener(object : Player.Listener {
             override fun onAudioSessionIdChanged(id: Int) { eq?.release(); eq = null; sound() }
             override fun onIsPlayingChanged(on: Boolean) { if (on) { failures = 0; android.util.Log.i("PakerMusic", "Playing " + player.currentMediaItem?.mediaId) } }
+            override fun onMediaItemTransition(i: MediaItem?, reason: Int) { if (reason != Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED) { heard = 0; counted = false } }
             override fun onPlayerError(e: PlaybackException) { // uszkodzony plik nie zatrzymuje całej listy
                 android.util.Log.w("PakerMusic", "Playback error " + e.errorCodeName)
                 if (++failures < 5 && player.hasNextMediaItem()) { player.seekToNextMediaItem(); player.prepare() }
@@ -67,7 +87,31 @@ class MusicService : MediaSessionService() {
                 Futures.immediateFuture(items.mapNotNull { item(it.mediaId) }.toMutableList())
         }).build()
         live = this
-        sound()
+        sound(); effects(); meter.postDelayed(tick, STEP)
+    }
+
+    /** Tempo zmienia też wysokość dźwięku, jak na płycie; „keep” ją zachowuje. */
+    private fun effects() {
+        val p = session?.player ?: return; val s = prefs(this); val r = s.getFloat("rate", 1f).coerceIn(0.5f, 1.5f)
+        p.playbackParameters = PlaybackParameters(r, if (s.getBoolean("keep", false)) 1f else r)
+        fx.hall = s.getFloat("hall", 0f).coerceIn(0f, 1f); fx.night = s.getBoolean("night", false)
+    }
+
+    /** Utwór liczy się po 30 sekundach słuchania albo po połowie, także przy zamkniętym oknie. */
+    private val tick = object : Runnable {
+        override fun run() {
+            val p = session?.player ?: return
+            if (p.isPlaying && !counted) {
+                heard += (STEP * p.playbackParameters.speed).toLong(); val id = p.currentMediaItem?.mediaId
+                if (id != null && p.duration > 0 && heard >= minOf(30_000L, p.duration / 2)) { counted = true; add(id) }
+            }
+            meter.postDelayed(this, STEP)
+        }
+    }
+    private fun add(id: String) {
+        val o = try { JSONObject(plays(this)) } catch (_: Exception) { JSONObject() }; val c = Calendar.getInstance()
+        val k = "%d-%02d".format(java.util.Locale.ROOT, c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1); val m = o.optJSONObject(k) ?: JSONObject().also { o.put(k, it) }
+        m.put(id, m.optInt(id) + 1); prefs(this).edit().putString("plays", o.toString()).apply()
     }
 
     /** Korektor telefonu ma zwykle 5 pasm: bierzemy wartość z naszych 10 pasm w tym samym miejscu skali. Całość ciszej o największe wzmocnienie. */
@@ -101,7 +145,7 @@ class MusicService : MediaSessionService() {
     override fun onTaskRemoved(rootIntent: Intent?) { val p = session?.player; if (p == null || !p.playWhenReady || p.mediaItemCount == 0) stopSelf() }
 
     override fun onDestroy() {
-        live = null; clock.removeCallbacksAndMessages(null); eq?.release(); eq = null
+        live = null; meter.removeCallbacksAndMessages(null); clock.removeCallbacksAndMessages(null); eq?.release(); eq = null
         session?.run { player.release(); release() }; session = null
         super.onDestroy()
     }

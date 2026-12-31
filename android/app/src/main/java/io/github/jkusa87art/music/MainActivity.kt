@@ -151,8 +151,19 @@ class MainActivity : Activity() {
         val p = player ?: return
         val o = JSONObject().put("i", if (p.mediaItemCount == 0) -1 else p.currentMediaItemIndex).put("playing", p.playWhenReady && p.playbackState != Player.STATE_ENDED && p.playbackState != Player.STATE_IDLE)
             .put("pos", p.currentPosition).put("dur", if (p.duration == C.TIME_UNSET) 0 else p.duration)
+        format(p)?.let { o.put("fmt", it) }
         if (list) o.put("ids", JSONArray(ids(p)))
         emit("state", o.toString())
+    }
+
+    /** Format grającego utworu do pokazania przy tytule. */
+    private fun format(p: Player): JSONObject? {
+        val g = p.currentTracks.groups.firstOrNull { it.type == C.TRACK_TYPE_AUDIO && it.isSelected } ?: return null
+        val f = (0 until g.length).firstOrNull { g.isTrackSelected(it) }?.let { g.getTrackFormat(it) } ?: return null
+        val name = when (f.sampleMimeType) { "audio/flac" -> "FLAC"; "audio/alac" -> "ALAC"; "audio/raw" -> "WAV"; "audio/mpeg" -> "MP3"; "audio/mp4a-latm" -> "AAC"; "audio/opus" -> "Opus"; "audio/vorbis" -> "Ogg Vorbis"; else -> return null }
+        val whole = name == "FLAC" || name == "ALAC" || name == "WAV"
+        val bits = if (!whole) 0 else when (f.pcmEncoding) { C.ENCODING_PCM_8BIT -> 8; C.ENCODING_PCM_16BIT -> 16; C.ENCODING_PCM_24BIT -> 24; C.ENCODING_PCM_32BIT, C.ENCODING_PCM_FLOAT -> 32; else -> 0 }
+        return JSONObject().put("codec", name).put("lossless", whole).put("bits", bits).put("rate", maxOf(0, f.sampleRate)).put("kbps", if (whole || f.bitrate <= 0) 0 else f.bitrate / 1000)
     }
 
     private fun load() { io.execute { val j = Library.read(applicationContext).toString(); emit("lib", j) } }
@@ -207,6 +218,8 @@ class MainActivity : Activity() {
         @JavascriptInterface fun seek(ms: Int) = with { it.seekTo(ms.toLong()) }
         @JavascriptInterface fun repeat(r: Int) = with { it.repeatMode = mode(r) }
         @JavascriptInterface fun eq(json: String) { ui.post { MusicService.equalizer(this@MainActivity, json) } }
+        @JavascriptInterface fun fx(rate: Double, keep: Boolean, hall: Double, night: Boolean) { ui.post { MusicService.effects(this@MainActivity, rate.toFloat(), keep, hall.toFloat(), night) } }
+        @JavascriptInterface fun plays(): String = MusicService.plays(this@MainActivity)
         @JavascriptInterface fun sleep(min: Int) { ui.post { MusicService.sleep(min) } }
         @JavascriptInterface fun state() { ui.post { this@MainActivity.state(true) } }
         @JavascriptInterface fun save(name: String, text: String) { ui.post {

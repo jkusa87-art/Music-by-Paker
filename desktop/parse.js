@@ -23,4 +23,10 @@ function parseLrc(s) {
   }
   return sync.length ? { sync: sync.sort((a, b) => a.t - b.t).slice(0, 5000) } : { text: plain.join('\n').trim().slice(0, 100000) };
 }
-module.exports = { str, gainOf, decode, parseLrc };
+/* Co jest w pliku: krótka nazwa formatu i jakość, do pokazania przy utworze. */
+function qualityOf(f) {
+  const c = String(f && f.codec || ''), n = [[/flac/i, 'FLAC'], [/alac|apple lossless/i, 'ALAC'], [/layer 3|mp3/i, 'MP3'], [/aac|mpeg-4/i, 'AAC'], [/opus/i, 'Opus'], [/vorbis/i, 'Ogg Vorbis'], [/pcm|ieee/i, 'WAV']].find(x => x[0].test(c)); if (!n) return null;
+  const lossless = ['FLAC', 'ALAC', 'WAV'].includes(n[1]), num = v => (Number.isFinite(v) && v > 0 ? v : 0);
+  return { codec: n[1], lossless, bits: num(f.bitsPerSample), rate: num(f.sampleRate), kbps: lossless ? 0 : Math.round(num(f.bitrate) / 1000) };
+}
+module.exports = { qualityOf, str, gainOf, decode, parseLrc };

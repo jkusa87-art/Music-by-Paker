@@ -2,7 +2,7 @@
 /* Biblioteka własnych plików: skanowanie folderów, tagi, okładki. Ścieżki nie opuszczają procesu głównego. */
 const fs = require('fs'), path = require('path');
 const { createHash } = require('crypto');
-const { str, gainOf, decode, parseLrc } = require('./parse');
+const { qualityOf, str, gainOf, decode, parseLrc } = require('./parse');
 const EXT = { '.mp3': 'audio/mpeg', '.flac': 'audio/flac', '.m4a': 'audio/mp4', '.aac': 'audio/aac', '.ogg': 'audio/ogg', '.oga': 'audio/ogg', '.opus': 'audio/ogg', '.wav': 'audio/wav' };
 const idOf = p => createHash('sha1').update(p).digest('hex').slice(0, 16);
 const mime = p => EXT[path.extname(p).toLowerCase()] || null;
@@ -72,6 +72,9 @@ async function lyrics(p) {
   } catch { /* plik bez tekstu */ }
   return null;
 }
+async function quality(p) {
+  try { const { parseFile } = await import('music-metadata'); return qualityOf((await parseFile(p, { duration: false, skipCovers: true })).format); } catch { return null; }
+}
 /* Listy M3U/M3U8: ścieżki względne liczą się od folderu listy. */
 function readM3u(buf, dir) {
   return decode(buf).replace(/^\ufeff/, '').split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith('#') && !/^https?:/i.test(l)).slice(0, 50000).map(l => {
@@ -81,4 +84,4 @@ function readM3u(buf, dir) {
 }
 const writeM3u = list => '#EXTM3U\r\n' + list.map(t => `#EXTINF:${t.dur || -1},${[t.artist, t.title].filter(Boolean).join(' - ').replace(/[\r\n]/g, ' ')}\r\n${t.path}\r\n`).join('');
 const pub = t => { const { path: _p, mtime: _m, size: _s, ...r } = t; return r; };
-module.exports = { scan, mime, range, pub, idOf, parseLrc, lyrics, readM3u, writeM3u };
+module.exports = { scan, mime, range, pub, idOf, parseLrc, lyrics, quality, readM3u, writeM3u };
