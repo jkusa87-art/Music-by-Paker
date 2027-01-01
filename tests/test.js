@@ -7,6 +7,12 @@ assert(!S.siteAllowed('https://open.spotify.com/', 'constructor')); assert(!S.si
 assert.equal(L.range(null, 10), null); assert.deepEqual(L.range('bytes=2-', 10), { start: 2, end: 9 }); assert.deepEqual(L.range('bytes=-3', 10), { start: 7, end: 9 }); assert.deepEqual(L.range('bytes=0-99', 10), { start: 0, end: 9 }); assert.equal(L.range('bytes=10-', 10), false); assert.equal(L.range('x', 10), false);
 for (const u of ['https://accounts.google.pl/accounts/SetSID', 'https://accounts.google.co.uk/x']) assert(S.siteAllowed(u, 'ytmusic'), u);
 for (const u of ['https://accounts.google.evil.io/', 'https://accounts.google.pl.evil.io/', 'https://www.google.pl/']) assert(!S.siteAllowed(u, 'ytmusic'), u);
+// Audius: tylko utwory, które naprawdę zagrają, i tylko bezpieczne adresy
+{ const A = require('../shared/audius'), r = { id: 'Al6w0qR', title: ' Waiting Game ', duration: 230, is_streamable: true, access: { stream: true }, permalink: '/zonii/waiting-game', artwork: { '480x480': 'https://a.example/480.jpg' }, user: { name: 'Zonii' } };
+  const [t] = A.read({ data: [r, r] }); assert.deepEqual([t.id, t.title, t.artist, t.dur, t.cover, t.page], ['xAl6w0qR', 'Waiting Game', 'Zonii', 230, 'https://a.example/480.jpg', 'https://audius.co/zonii/waiting-game']); assert.equal(A.read({ data: [r, r] }).length, 1);
+  for (const z of [{ is_stream_gated: true }, { is_delete: true }, { access: { stream: false } }, { id: '../x' }, { title: '' }]) assert.equal(A.read({ data: [{ ...r, ...z }] }).length, 0, JSON.stringify(z));
+  const [w] = A.read({ data: [{ ...r, artwork: { '480x480': 'javascript:1' }, permalink: '//zle.example/x' }] }); assert.equal(w.cover, ''); assert.equal(w.page, 'https://audius.co/'); assert.deepEqual(A.read(null), []);
+  assert(A.is('xAl6w0qR') && !A.is('m12') && !A.is('0123456789abcdef') && !A.is('x../a')); assert.equal(A.url('xAl6w0qR'), 'https://api.audius.co/v1/tracks/Al6w0qR/stream?app_name=PakerMusic'); }
 (async () => {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'mu-')), m = path.join(d, 'm', 'Zażółć'); fs.mkdirSync(m, { recursive: true });
   const cover = path.join(__dirname, '..', 'art', 'icon.png');

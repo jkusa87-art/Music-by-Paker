@@ -203,6 +203,8 @@ class MainActivity : Activity() {
         private fun items(l: List<String>) = l.map { MediaItem.Builder().setMediaId(it).build() }
         private fun mode(r: Int) = when (r) { 1 -> Player.REPEAT_MODE_ALL; 2 -> Player.REPEAT_MODE_ONE; else -> Player.REPEAT_MODE_OFF }
 
+        /** Opisy utworów z Audius do powiadomienia i ekranu blokady. */
+        @JavascriptInterface fun net(json: String) = Library.remember(json)
         @JavascriptInterface fun play(json: String, at: Int, repeat: Int) { val l = list(json); if (at !in l.indices) return
             with { p -> if (ids(p) == l) p.seekToDefaultPosition(at) else p.setMediaItems(items(l), at, 0L); p.repeatMode = mode(repeat); p.prepare(); p.play() } }
         /** Nowa kolejność (losowo) bez przerywania bieżącego utworu. */

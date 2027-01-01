@@ -79,6 +79,7 @@ jobs:
           printf '[00:00.10]pierwsza linia\n[00:01.00]druga linia\n[00:04.00]trzecia linia' > m/1.lrc
           node tests/web.mjs m
           node tests/dzwiek.mjs
+          node tests/audius.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: zrzuty-web, path: 'shots/*.png' }

@@ -46,6 +46,11 @@ class MusicService : MediaSessionService() {
         fun sleep(minutes: Int) { live?.timer(minutes) }
 
         fun item(id: String): MediaItem? {
+            Library.stream(id)?.let { u ->
+                val m = MediaMetadata.Builder().setIsPlayable(true).setIsBrowsable(false)
+                Library.web(id)?.let { w -> m.setTitle(w.title).setArtist(w.artist); if (w.cover.isNotEmpty()) m.setArtworkUri(android.net.Uri.parse(w.cover)) }
+                return MediaItem.Builder().setMediaId(id).setUri(u).setMediaMetadata(m.build()).build()
+            }
             val uri = Library.uri(id) ?: return null; val s = Library.songs[id]
             val m = MediaMetadata.Builder().setIsPlayable(true).setIsBrowsable(false)
             if (s != null) m.setTitle(s.title).setArtist(s.artist).setAlbumTitle(s.album).setArtworkUri(Library.artwork(s.albumId))
@@ -73,7 +78,10 @@ class MusicService : MediaSessionService() {
         player.addListener(object : Player.Listener {
             override fun onAudioSessionIdChanged(id: Int) { eq?.release(); eq = null; sound() }
             override fun onIsPlayingChanged(on: Boolean) { if (on) { failures = 0; android.util.Log.i("PakerMusic", "Playing " + player.currentMediaItem?.mediaId) } }
-            override fun onMediaItemTransition(i: MediaItem?, reason: Int) { if (reason != Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED) { heard = 0; counted = false } }
+            override fun onMediaItemTransition(i: MediaItem?, reason: Int) {
+                // przy zgaszonym ekranie utwór z internetu potrzebuje także Wi-Fi
+                player.setWakeMode(if (i != null && Library.stream(i.mediaId) != null) C.WAKE_MODE_NETWORK else C.WAKE_MODE_LOCAL)
+                if (reason != Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED) { heard = 0; counted = false } }
             override fun onPlayerError(e: PlaybackException) { // uszkodzony plik nie zatrzymuje całej listy
                 android.util.Log.w("PakerMusic", "Playback error " + e.errorCodeName)
                 if (++failures < 5 && player.hasNextMediaItem()) { player.seekToNextMediaItem(); player.prepare() }

@@ -28,6 +28,16 @@ internal object Library {
     data class Song(val id: String, val title: String, val artist: String, val album: String, val albumId: Long)
     @Volatile var songs: Map<String, Song> = emptyMap()
 
+    /** Utwory z Audius: „x” + numer. Adres składamy tutaj, a opis i okładkę podaje interfejs. */
+    data class Web(val title: String, val artist: String, val cover: String)
+    private val NET = Regex("x[A-Za-z0-9]{3,16}"); private val web = java.util.concurrent.ConcurrentHashMap<String, Web>()
+    fun stream(id: String): String? = if (NET.matches(id)) "https://api.audius.co/v1/tracks/${id.substring(1)}/stream?app_name=PakerMusic" else null
+    fun web(id: String): Web? = web[id]
+    fun remember(json: String) {
+        val a = try { JSONArray(json) } catch (_: Exception) { return }
+        for (i in 0 until a.length()) { val o = a.optJSONObject(i) ?: continue; val id = o.optString("id"); if (NET.matches(id)) web[id] = Web(o.optString("title"), o.optString("artist"), o.optString("cover").takeIf { it.startsWith("https://") } ?: "") }
+    }
+
     /** Odczyt spisu – poza głównym wątkiem. */
     fun read(c: Context): JSONObject {
         val list = JSONArray(); val map = HashMap<String, Song>(); val ok = allowed(c)

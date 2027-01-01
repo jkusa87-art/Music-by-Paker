@@ -29,7 +29,7 @@ plays() { adb shell dumpsys audio | grep -E "AudioPlaybackConfiguration.*state:s
 sleep 25; look start; at 451 854; sleep 12; look granie; echo "INFO gra bez logowania: $(plays)"
 adb shell input keyevent HOME; sleep 8; echo "INFO po wyjściu z programu: $(plays)"; adb shell am start -W -n "$pkg/.MainActivity" >/dev/null; sleep 4
 if adb logcat -d -b crash | grep -Fq "Process: $pkg"; then why; exit 1; fi
-at 255 158; sleep 3 # zakładka Utwory
+at 187 158; sleep 3 # zakładka Utwory
 tap '^Songs'; tap '^Allow\|'; sleep 2; tap '(?i)^(allow|while using the app)\|'
 for n in $(seq 1 10); do dump; spot '^Drugi utwor' >/dev/null && break; sleep 2; done; sleep 3 # lista ustawia się na nowo po zgodzie
 look lista; tap '^Drugi utwor'; sleep 3; look po_dotknieciu

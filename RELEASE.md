@@ -1,14 +1,9 @@
-## Cała Twoja Muzyka by Paker 0.6.0
+## Cała Twoja Muzyka by Paker 0.7.0
 
-Dużo nowego przy słuchaniu własnych plików:
+- **Nowa zakładka Audius**: muzyka niezależnych wykonawców, za darmo i bez konta. Od razu widać, co jest teraz popularne, a u góry jest szukanie.
+- Utwory z Audius działają razem z Twoimi plikami: ta sama kolejka, ulubione, listy odtwarzania, pełny ekran, korektor, tempo i timer snu. Na Androidzie grają też przy zgaszonym ekranie.
+- Plus przy utworze pozwala otworzyć jego stronę w Audius i poznać wykonawcę.
+- Poprawka: w szukaniu można wpisać kilka słów ze spacją.
+- Wszystkie zakładki mieszczą się w oknie bez przewijania.
 
-- **Kolejka**: widać, co zagra dalej. Utwory można przeciągać, usuwać i dodawać („Odtwórz jako następny”), a całą kolejkę zapisać jako listę.
-- **Pełny ekran**: dotknij okładki, a zobaczysz ją dużą, z tekstem utworu i tłem w kolorach okładki.
-- **Dźwięk**: więcej ustawień korektora, profile słuchawek z plików AutoEq i Equalizer APO, tempo, pogłos i tryb nocny, który ścisza głośne fragmenty i podbija ciche.
-- **Płynne przejścia** między utworami, do 12 sekund (Windows, Linux i przeglądarka).
-- **Jakość pliku** przy utworze, np. „FLAC 24 bit / 96 kHz”.
-- **Najczęściej słuchane** w tym miesiącu, roku i od początku. Liczone tylko na tym urządzeniu.
-
-Spotify, YouTube Music i inne serwisy działają jak dotąd i mają swoje ustawienia dźwięku.
-
-A lot of new things for your own files: a visible queue you can rearrange, a full-screen view with lyrics and cover colours, more equaliser presets, headphone profiles (AutoEq, Equalizer APO), tempo, reverb and night mode, smooth transitions up to 12 seconds (Windows, Linux, browser), file quality next to the track, and your most played tracks, counted on this device only.
+New Audius tab: music by independent artists, free and without an account, with popular tracks and search. Audius tracks share the queue, favourites, playlists, full screen, equaliser and sleep timer with your own files, and on Android they keep playing with the screen off. Also fixed: searching for several words separated by spaces.
