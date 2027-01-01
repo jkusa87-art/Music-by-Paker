@@ -55,10 +55,13 @@ html.mini #player .now { min-width: 0; } html.mini #player .side .ic, html.mini 
 /* Nazwa programu: „by Paker” tylko tam, gdzie zostaje miejsce na wszystkie zakładki. */
 .brand i { font-style: normal; } @media (max-width: 1400px) { .brand i { display: none; } }
 
-/* Osiem zakładek mieści się w oknie bez przewijania. */
+/* Dziewięć zakładek mieści się w oknie bez przewijania; w wąskim oknie mają własny wiersz. */
 @media (min-width: 601px) and (max-width: 1400px) { #tabs { gap: 0; } .tab { padding: 8px 7px; gap: 4px; font-size: 14px; } #howTo span { display: none; } }
-@media (min-width: 601px) and (max-width: 1100px) { .tab svg { display: none; } #howTo svg { display: block; } }
-@media (min-width: 601px) and (max-width: 960px) { .tab { padding: 8px 3px; font-size: 13px; } }
+@media (min-width: 1071px) and (max-width: 1290px) { .tab svg { display: none; } #howTo svg { display: block; } }
+@media (min-width: 601px) and (max-width: 1070px) { header { flex-wrap: wrap; row-gap: 2px; } #tabs { order: 9; flex: 1 1 100%; } .tab { padding: 6px 5px; font-size: 13px; } .tab svg { width: 16px; height: 16px; } }
+@media (min-width: 601px) and (max-width: 760px) { .tab svg { display: none; } #howTo svg { display: block; } }
+@media (max-width: 600px) { #howTo span { display: none; } #bar #pl { max-width: 110px; } }
+#bar #pl { flex: 0 0 auto; }
 
 /* ---------- telefon: nazwa u góry, zakładki z ikonami bez przewijania, odtwarzacz w trzech wierszach ---------- */
 @media (max-width: 600px) {

@@ -18,6 +18,7 @@
     folder: svg('<path d="M3 6h6l2 2h10v11H3z"/>', 1), left: svg('<path d="M15 5l-7 7 7 7"/>', 1), right: svg('<path d="M9 5l7 7-7 7"/>', 1), find: svg('<circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/>', 1),
     note: svg('<path d="M9 18a3 3 0 1 1-2-2.8V5l12-2v12a3 3 0 1 1-2-2.8V7L9 8.4z"/>'), svc: svg('<path d="M4 5h7v6H4zM13 5h7v6h-7zM4 13h7v6H4zM13 13h7v6h-7z"/>'), disc: svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/>', 1), who: svg('<circle cx="12" cy="8" r="4"/><path d="M4 20c1-4 4-6 8-6s7 2 8 6"/>', 1), x: svg('<path d="M6 6l12 12M18 6L6 18"/>', 1),
     list: svg('<path d="M4 6h11M4 11h11M4 16h6"/><path d="M17 19V9l4 2"/><circle cx="15" cy="19" r="2"/>', 1), plus: svg('<path d="M12 5v14M5 12h14"/>', 1), lyr: svg('<path d="M4 5h16v11H11l-4 4v-4H4zM8 9h8M8 12h5"/>', 1),
+    mic: svg('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/>', 1), bk: svg('<path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v5h5"/><path d="M10 9.5l-1.5 1V15M15 9.5h-2.5v2.2h1.2a1.7 1.7 0 0 1 0 3.3h-1.2"/>', 1), fw: svg('<path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/><path d="M8 9.5h2.3l-1.3 2a1.7 1.7 0 1 1-1 3.2M14.7 9.5a1.5 2.7 0 1 0 .01 0z"/>', 1),
     net: svg('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 2.6 4 5.6 4 9s-1 6.4-4 9c-3-2.6-4-5.6-4-9s1-6.4 4-9z"/>', 1),
     reload: svg('<path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/>', 1),
     que: svg('<path d="M4 6h16M4 11h16M4 16h8M16 14.5v6l5-3z"/>', 1), grip: svg('<path d="M5 9h14M5 15h14"/>', 1), up: svg('<path d="M6 14l6-6 6 6"/>', 1), down: svg('<path d="M6 10l6 6 6-6"/>', 1), chart: svg('<path d="M5 20V11M12 20V4M19 20v-6"/>', 1),
@@ -33,12 +34,13 @@
   let tab = !P.svcPlace ? store.get('tab', 'svc') : begin === 'mine' ? 'trk' : 'svc', sub = null, page = 0, q = '', lib = { folders: [], tracks: [], scanning: false }, info = { version: '', services: {}, icons: {} }, per = 12, moreRecent = false;
   let favs = new Set(store.get('fav', [])), recent = store.get('recent', []), byId = new Map(), lists = store.get('lists', []), level = store.get('level', true), lyr = null;
   /* Utwory z Audius: „found” to wynik na ekranie, „net” to te, które użytkownik grał, polubił albo dodał do listy. */
-  const AU = window.PakerAudius; let found = { q: '', st: '', l: [] }, net = new Map(store.get('net', []).filter(t => t && AU.is(t.id)).map(t => [t.id, t])), netT = 0;
+  const AU = window.PakerAudius, PD = window.PakerPodcasts, online = id => AU.is(id) || PD.is(id); let pods = { lang: '', st: '', l: [] }, podLang = store.get('podlang', lang); if (!I18.NAMES[podLang]) podLang = lang;
+  let podFav = new Set(store.get('podfav', [])), found = { q: '', st: '', l: [] }, net = new Map(store.get('net', []).filter(t => t && (AU.is(t.id) || (PD.is(t.id) && /^https:/.test(t.url)))).map(t => [t.id, t])), netT = 0;
   let queue = [], pos = -1, order = [], shuffle = store.get('shuffle', false), repeat = store.get('repeat', 0), sleepAt = 0, sleepT = null, fails = 0;
 
   /* ---------- dźwięk i korektor ---------- */
   // Na Androidzie gra systemowy odtwarzacz (P.remote), żeby muzyka nie milkła po wyjściu z programu.
-  const R = P.remote || null, coverUrl = c => (/^https:/.test(c) ? c : P.coverUrl ? P.coverUrl(c) : 'cover/' + c), trackUrl = id => (AU.is(id) ? AU.url(id) : P.trackUrl ? P.trackUrl(id) : 'track/' + id);
+  const R = P.remote || null, coverUrl = c => (/^https:/.test(c) ? c : P.coverUrl ? P.coverUrl(c) : 'cover/' + c), trackUrl = id => (AU.is(id) ? AU.url(id) : PD.is(id) ? (byId.get(id) || {}).url || '' : P.trackUrl ? P.trackUrl(id) : 'track/' + id);
   let au = P.audio || new Audio(), tail = null; au.preload = 'auto'; au.volume = store.get('vol', 0.8); // „tail” to poprzedni utwór, który właśnie cichnie
   const S = window.PakerSound, F = S.F;
   const PRE = [[T('Płaski'), [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], [T('Więcej basu'), [6, 5, 4, 2, 0, 0, 0, 0, 0, 0]], [T('Wokal'), [-2, -2, -1, 1, 3, 4, 3, 1, 0, -1]], [T('Więcej góry'), [0, 0, 0, 0, 0, 1, 2, 4, 5, 6]],
@@ -47,11 +49,11 @@
   let gains = store.get('eq', PRE[0][1]).slice(), fx = { ...FX0, ...store.get('fx', {}) }, blend = store.get('blend', 0), chain = null;
   function audioOn() {
     if (R) return;
-    if (!chain) { chain = new S.Chain(); chain.fade(au, true, 0); eqApply(); fxApply(); }
+    if (!chain) { chain = new S.Chain(); if (!au.plain) chain.fade(au, true, 0); eqApply(); fxApply(); }
     if (chain.ctx.state === 'suspended') chain.ctx.resume();
   }
   // Wzmocnienie pasm obniża całość o tyle samo, żeby dźwięk nie był przesterowany.
-  function eqApply() { if (R) { R.eq(gains); return; } if (!chain) return; chain.eq(gains); const t = cur(); chain.level(au, level && t && t.gain || 0); }
+  function eqApply() { if (R) { R.eq(gains); return; } if (!chain) return; chain.eq(gains); const t = cur(); if (au.plain) return; chain.level(au, level && t && t.gain || 0); }
   // Tempo zmienia też wysokość dźwięku, jak na płycie; „keep” ją zachowuje.
   function speed(el) { el.preservesPitch = el.webkitPreservesPitch = fx.keep; el.defaultPlaybackRate = el.playbackRate = fx.rate; }
   function fxApply() { if (R) { au.rate(fx.rate); R.fx(fx); return; } speed(au); if (tail) speed(tail); if (chain) { chain.night(fx.night); chain.reverb(fx.hall); } }
@@ -65,9 +67,9 @@
     if (shuffle) { for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; } if (first >= 0) { order.splice(order.indexOf(first), 1); order.unshift(first); } }
     pos = first >= 0 ? order.indexOf(first) : 0;
   }
-  const index = () => { byId = new Map([...found.l, ...net.values(), ...lib.tracks].map(t => [t.id, t])); };
+  const index = () => { byId = new Map([...pods.l.flatMap(f => f.eps), ...found.l, ...net.values(), ...lib.tracks].map(t => [t.id, t])); };
   function keep(ids) {
-    const add = ids.filter(i => AU.is(i) && byId.has(i)); if (!add.length) return;
+    const add = ids.filter(i => online(i) && byId.has(i)); if (!add.length) return;
     for (const i of add) { const t = byId.get(i); net.delete(i); net.set(i, t); }
     if (net.size > 1500) { const need = new Set([...favs, ...queue, ...ids, ...recent, ...lists.flatMap(l => l.ids)]); for (const i of net.keys()) { if (net.size <= 1200) break; if (!need.has(i)) net.delete(i); } }
     store.set('net', [...net.values()]); if (R) R.net(add.map(i => byId.get(i)));
@@ -81,8 +83,21 @@
     chain.fade(old, false, sec); chain.fade(au, true, sec); tail.stop = setTimeout(cutTail, sec * 1000 + 150);
   }
   function cutTail() { if (!tail) return; clearTimeout(tail.stop); const t = tail; tail = null; spare = t; t.pause(); if (chain) chain.fade(au, true, 0); }
+  /* Serwery podcastów rzadko pozwalają przepuścić dźwięk przez korektor (wtedy byłaby cisza), więc odcinek gra na osobnym, zwykłym odtwarzaczu. */
+  let other = null;
+  function useDeck(pod) {
+    if (R || !!au.plain === !!pod) return; cutTail(); const old = au; if (!other) { other = new Audio(); other.preload = 'auto'; other.plain = !old.plain; wire(other); }
+    au = other; other = old; au.volume = old.volume; old.pause();
+  }
+  /* Odcinek zaczyna się tam, gdzie ostatnio przerwano. Na Androidzie pamięta to MusicService. */
+  let posAt = 0;
+  function savePos() {
+    const t = cur(); if (R || !t || !t.pod || !isFinite(au.duration) || Math.abs(au.currentTime - posAt) < 5) return; posAt = au.currentTime;
+    const o = store.get('pos', {}); delete o[t.id]; if (posAt > 10 && au.duration - posAt > 30) o[t.id] = Math.floor(posAt); const k = Object.keys(o); if (k.length > 300) delete o[k[0]]; store.set('pos', o);
+  }
   const follows = () => (pos + 1 < order.length) || (repeat === 1 && order.length > 1);
   function maybeBlend() {
+    const nx = byId.get(queue[order[(pos + 1) % order.length]]); if (au.plain || (nx && nx.pod)) return;
     if (R || !blend || !armed || tail || !chain || repeat === 2 || au.paused || !isFinite(au.duration) || !follows()) return;
     const left = (au.duration - au.currentTime) / au.playbackRate; if (left > blend || left < 0.4 || au.duration < blend * 3) return;
     armed = false; step(1, true, true);
@@ -94,8 +109,9 @@
       audioOn(); // przed czekaniem, bo przeglądarka wymaga kliknięcia
       if (P.prepare && !t.net && !await P.prepare(t.id)) { toast(T('Nie udało się odtworzyć pliku.')); return; }
       if (cur() !== t) return;
-      if (cross) deckSwap(blend); else cutTail();
+      useDeck(t.pod); if (cross) deckSwap(blend); else cutTail();
       eqApply(); P.playing(); au.src = trackUrl(t.id); speed(au); au.play().catch(() => {});
+      const was = t.pod && store.get('pos', {})[t.id], el = au; posAt = was || 0; if (was) el.addEventListener('loadedmetadata', () => { if (el === au && cur() === t) el.currentTime = was; }, { once: true });
     }
     started(t);
   }
@@ -124,13 +140,13 @@
   function toggle() { if (!cur()) { const l = tracks(); if (l.length) playList(l.map(t => t.id), 0); return; } if (au.paused) { audioOn(); P.playing(); au.play().catch(() => {}); } else au.pause(); }
   const failed = () => { const t = cur(); toast(t && t.net ? T('Nie udało się odtworzyć utworu z internetu.') : T('Nie udało się odtworzyć pliku.')); };
   function wire(el) {
-    el.crossOrigin = 'anonymous'; // utwór z internetu przechodzi przez korektor tak samo jak plik
+    if (!el.plain) el.crossOrigin = 'anonymous'; // utwór z internetu przechodzi przez korektor tak samo jak plik
     const on = (n, f) => el.addEventListener(n, () => { if (el === au) f(); }); // cichnący utwór nie steruje programem
     on('playing', () => { fails = 0; });
     for (const e of ['play', 'pause']) on(e, () => { if (au.paused) cutTail(); playIcon(); marks(); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = au.paused ? 'paused' : 'playing'; });
     on('ended', () => step(1, true));
     on('error', () => { if (!cur()) return; failed(); if (++fails < Math.min(5, queue.length)) setTimeout(() => step(1), 900); });
-    on('timeupdate', () => { seekUi(); lyrMark(); count(); maybeBlend(); }); on('durationchange', seekUi); return el;
+    on('timeupdate', () => { seekUi(); lyrMark(); count(); savePos(); maybeBlend(); }); on('durationchange', seekUi); return el;
   }
   wire(au);
   /* Statystyki tylko na tym urządzeniu: utwór liczy się po 30 sekundach słuchania albo po połowie. Na Androidzie liczy odtwarzacz, także w tle. */
@@ -156,6 +172,7 @@
   const albumKey = t => (t.aartist || '') + '\u0001' + t.album;
   function tracks() {
     if (tab === 'net') return found.l;
+    if (sub && sub.kind === 'pod') { const f = pods.l.find(x => x.key === sub.key), n = norm(q.trim()); return f ? f.eps.filter(t => !n || norm(t.title).includes(n)) : []; }
     let l = lib.tracks;
     if (tab === 'fav') l = [...net.values(), ...l].filter(t => favs.has(t.id));
     if (sub && sub.kind === 'lst') { l = (listOf(sub.key) || { ids: [] }).ids.map(i => byId.get(i)).filter(Boolean); if (q) { const n = norm(q.trim()); l = l.filter(t => norm(t.title + ' ' + t.artist + ' ' + t.album).includes(n)); } return l; }
@@ -166,10 +183,15 @@
   const listOf = id => lists.find(l => l.id === id), saveLists = () => store.set('lists', lists);
   function groups() {
     const m = new Map(), n = norm(q.trim());
+    if (tab === 'pod') return pods.l.filter(f => !n || norm(f.name + ' ' + f.author).includes(n) || f.eps.some(e => norm(e.title).includes(n))).sort((a, b) => podFav.has(b.key) - podFav.has(a.key)).map(f => ({ key: f.key, name: f.name, small: f.author, t: f, page: f.page }));
     if (tab === 'lst') return lists.map(l => { const t = l.ids.map(i => byId.get(i)).filter(Boolean); return { key: l.id, name: l.name, n: t.length, t: t.find(x => x.cover) || t[0] || { title: l.name }, small: T('Utwory: {n}', { n: t.length }) }; }).filter(g => !q || norm(g.name).includes(n)).sort((a, b) => col.compare(a.name, b.name));
     for (const t of lib.tracks) { const key = tab === 'alb' ? albumKey(t) : t.artist, g = m.get(key); if (g) { g.n++; if (!g.t.cover && t.cover) g.t = t; } else m.set(key, { key, n: 1, t }); }
     return [...m.values()].map(g => ({ ...g, name: tab === 'alb' ? g.t.album || T('Nieznany album') : g.key || T('Nieznany wykonawca'), small: tab === 'alb' ? g.t.aartist || T('Nieznany wykonawca') : T('Utwory: {n}', { n: g.n }) }))
       .filter(g => !q || norm(g.name + ' ' + g.small).includes(n)).sort((a, b) => col.compare(a.name, b.name));
+  }
+  async function podLoad() {
+    if (pods.lang === podLang && pods.st) return; const me = pods = { lang: podLang, st: 'load', l: [] }; let l = [], st = 'ok'; try { l = await PD.list(podLang); } catch { st = 'err'; }
+    if (pods !== me) return; pods = { lang: me.lang, st, l }; index(); if (tab === 'pod') render();
   }
   async function netLoad() {
     clearTimeout(netT); const s = q.trim(); if (found.st === 'ok' && found.q === s) return;
@@ -177,15 +199,15 @@
     if (found !== me) return; found = { q: s, st, l }; index(); page = 0; if (tab === 'net') render();
   }
   function frame() {
-    const TB = [['svc', T('Serwisy'), 'svc'], ['trk', T('Utwory'), 'note'], ['alb', T('Albumy'), 'disc'], ['art', T('Wykonawcy'), 'who'], ['lst', T('Listy odtwarzania'), 'list'], ['fav', T('Ulubione'), 'heart'], ['net', 'Audius', 'net']];
+    const TB = [['svc', T('Serwisy'), 'svc'], ['trk', T('Utwory'), 'note'], ['alb', T('Albumy'), 'disc'], ['art', T('Wykonawcy'), 'who'], ['lst', T('Listy odtwarzania'), 'list'], ['fav', T('Ulubione'), 'heart'], ['net', 'Audius', 'net'], ['pod', T('Podcasty'), 'mic']];
     $('#app').innerHTML = `<header><button type="button" class="brand" data-a="about" title="${esc(T('O programie'))}"><img src="icon.png" alt=""><span>${esc(NAME)}</span></button><nav id="tabs">${TB.map(([k, n, i]) => `<button type="button" class="tab" data-a="tab" data-k="${k}"${k === 'net' ? ` title="${esc(T('Muzyka niezależnych wykonawców, za darmo i bez konta.'))}"` : ''}>${IC[i]}<span>${esc(n)}</span></button>`).join('')}<button type="button" class="tab" id="howTo" data-a="how">${IC.help}<span>${esc(T('Jak to działa'))}</span></button></nav></header>
       <div id="bar"></div><div id="recent" hidden></div><div id="grid"></div><div id="svg" class="grid-sv" hidden></div><div id="player"></div>`;
   }
   function bar(count, pages) {
-    const n = tab === 'svc' ? '' : `<label class="search">${IC.find}<input id="q" type="search" placeholder="${esc(tab === 'net' ? T('Szukaj w Audius…') : T('Szukaj w moich plikach…'))}" value="${esc(q)}"></label>`;
+    const n = tab === 'svc' ? '' : `<label class="search">${IC.find}<input id="q" type="search" placeholder="${esc(tab === 'net' ? T('Szukaj w Audius…') : tab === 'pod' ? T('Szukaj podcastu…') : T('Szukaj w moich plikach…'))}" value="${esc(q)}"></label>`;
     const f = document.activeElement && document.activeElement.id === 'q', at = f ? $('#q').selectionStart : 0;
-    $('#bar').innerHTML = `<div id="crumbs">${sub ? btn('back', 'left', T('Wróć')) : ''}<b>${esc(sub ? sub.name : { svc: T('Serwisy'), trk: T('Utwory'), alb: T('Albumy'), art: T('Wykonawcy'), lst: T('Listy odtwarzania'), fav: T('Ulubione'), net: q ? 'Audius' : T('Popularne teraz') }[tab])}</b><small id="cnt">${lib.scanning && tab !== 'svc' && tab !== 'net' ? esc(T('Skanowanie…')) : count === null || (tab === 'net' && !count) ? '' : count}</small></div>${n}
-      ${tab === 'trk' && !sub ? btn('stat', 'chart', T('Najczęściej słuchane'), '', 'data-s="m"') : ''}${tab !== 'lst' ? '' : sub ? btn('exp', 'exp', T('Eksportuj listę (M3U)')) + btn('dell', 'trash', T('Usuń listę')) : btn('newl', 'plus', T('Nowa lista')) + btn('imp', 'imp', T('Importuj listę (M3U)'))}${tab === 'svc' ? '' : tab === 'net' ? btn('nsite', 'out', T('Otwórz na stronie Audius')) : P.kind === 'android' ? btn('scan', 'rep', T('Odśwież bibliotekę')) : btn('folders', 'folder', T('Foldery z muzyką'))}${pages > 1 ? `<div id="pager"><button type="button" data-a="pg" data-d="-1" ${page ? '' : 'disabled'} aria-label="${esc(T('Poprzednia strona'))}">${IC.left}</button><span>${page + 1} / ${pages}</span><button type="button" data-a="pg" data-d="1" ${page < pages - 1 ? '' : 'disabled'} aria-label="${esc(T('Następna strona'))}">${IC.right}</button></div>` : ''}`;
+    $('#bar').innerHTML = `<div id="crumbs">${sub ? btn('back', 'left', T('Wróć')) : ''}<b>${esc(sub ? sub.name : { svc: T('Serwisy'), trk: T('Utwory'), alb: T('Albumy'), art: T('Wykonawcy'), lst: T('Listy odtwarzania'), fav: T('Ulubione'), net: q ? 'Audius' : T('Popularne teraz'), pod: T('Podcasty') }[tab])}</b><small id="cnt">${lib.scanning && tab !== 'svc' && tab !== 'net' && tab !== 'pod' ? esc(T('Skanowanie…')) : count === null || ((tab === 'net' || tab === 'pod') && !count) ? '' : count}</small></div>${n}
+      ${tab === 'trk' && !sub ? btn('stat', 'chart', T('Najczęściej słuchane'), '', 'data-s="m"') : ''}${tab !== 'lst' ? '' : sub ? btn('exp', 'exp', T('Eksportuj listę (M3U)')) + btn('dell', 'trash', T('Usuń listę')) : btn('newl', 'plus', T('Nowa lista')) + btn('imp', 'imp', T('Importuj listę (M3U)'))}${tab === 'svc' ? '' : tab === 'net' ? btn('nsite', 'out', T('Otwórz na stronie Audius')) : tab === 'pod' ? (sub ? btn('psite', 'out', T('Strona podcastu')) : `<select id="pl" class="tin" title="${esc(T('Język podcastów'))}" aria-label="${esc(T('Język podcastów'))}">${Object.entries(I18.NAMES).map(([k, n]) => `<option value="${k}" ${k === podLang ? 'selected' : ''}>${n}</option>`).join('')}</select>`) : P.kind === 'android' ? btn('scan', 'rep', T('Odśwież bibliotekę')) : btn('folders', 'folder', T('Foldery z muzyką'))}${pages > 1 ? `<div id="pager"><button type="button" data-a="pg" data-d="-1" ${page ? '' : 'disabled'} aria-label="${esc(T('Poprzednia strona'))}">${IC.left}</button><span>${page + 1} / ${pages}</span><button type="button" data-a="pg" data-d="1" ${page < pages - 1 ? '' : 'disabled'} aria-label="${esc(T('Następna strona'))}">${IC.right}</button></div>` : ''}`;
     if (f && $('#q')) { $('#q').focus(); $('#q').setSelectionRange(at, at); }
   }
   function services() {
@@ -226,7 +248,7 @@
     document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.k === tab));
     const g = $('#grid'), sv = tab === 'svc'; g.hidden = sv; $('#svg').hidden = !sv; recentBar(); idle(); place();
     $('#bar').hidden = sv && !!P.svcPlace; if (sv) { if (!P.svcPlace) bar(null, 1); services(); return; }
-    const isG = !sub && (tab === 'alb' || tab === 'art' || tab === 'lst'), all = isG ? groups() : tracks();
+    const isG = !sub && (tab === 'alb' || tab === 'art' || tab === 'lst' || tab === 'pod'), all = isG ? groups() : tracks();
     if ($('#bar').childElementCount === 0) bar(all.length, 1);
     const cols = Math.max(1, Math.floor((g.clientWidth - 22) / 290)), rows = Math.max(1, Math.floor((g.clientHeight - 6) / 82));
     per = cols * rows; g.style.setProperty('--cols', cols); g.style.setProperty('--rows', rows);
@@ -236,7 +258,12 @@
       g.innerHTML = `<div class="empty"><img class="anim big" src="icon-anim.webp" alt=""><p>${esc(T('Nie masz jeszcze list. Utwórz nową albo zaimportuj plik M3U.'))}</p><button type="button" class="btn" data-a="newl">${esc(T('Nowa lista'))}</button></div>`;
       return;
     }
-    if (tab === 'net' && !found.st) netLoad();
+    if (tab === 'net' && !found.st) netLoad(); if (tab === 'pod') podLoad();
+    if (!all.length && tab === 'pod') {
+      g.innerHTML = pods.st === 'load' ? `<div class="empty"><span class="spin"></span></div>` : pods.st === 'ok' ? `<div class="empty"><p>${esc(T('Nic nie znaleziono.'))}</p></div>`
+        : `<div class="empty"><img class="anim big" src="icon-anim.webp" alt=""><p>${esc(T('Nie udało się pobrać listy podcastów. Sprawdź internet.'))}</p><button type="button" class="btn" data-a="pre2">${esc(T('Spróbuj ponownie'))}</button></div>`;
+      return;
+    }
     if (!all.length && tab === 'net') {
       g.innerHTML = found.st === 'ok' ? `<div class="empty"><p>${esc(T('Nic nie znaleziono.'))}</p></div>` : found.st === 'err' ? `<div class="empty"><img class="anim big" src="icon-anim.webp" alt=""><p>${esc(T('Nie udało się połączyć z Audius. Sprawdź internet.'))}</p><button type="button" class="btn" data-a="nre">${esc(T('Spróbuj ponownie'))}</button></div>`
         : `<div class="empty"><span class="spin"></span><p>${esc(T('Muzyka niezależnych wykonawców, za darmo i bez konta.'))}</p></div>`;
@@ -247,8 +274,8 @@
       g.innerHTML = `<div class="empty"><img class="anim big" src="icon-anim.webp" alt=""><p>${esc(lib.scanning ? T('Skanowanie…') : none ? (ask ? T('Zezwól na dostęp do muzyki, aby zobaczyć utwory z telefonu.') : and ? T('Nie znaleziono muzyki w pamięci telefonu.') : T('Dodaj folder z muzyką, a program ułoży utwory, albumy i wykonawców.') + (web ? ' ' + T('Pliki zostają na tym urządzeniu i nigdzie nie są wysyłane.') : '')) : tab === 'fav' && !q ? T('Nie ma tu jeszcze ulubionych. Kliknij serce przy utworze.') : T('Nic nie znaleziono.'))}</p>${none && !lib.scanning ? `<span class="rowb">${and && !ask ? `<button type="button" class="btn" data-a="scan">${esc(T('Odśwież bibliotekę'))}</button>` : web && !P.canFolder ? '' : `<button type="button" class="btn" data-a="add">${esc(ask ? T('Zezwól') : T('Dodaj folder'))}</button>`}${web ? `<button type="button" class="btn" data-a="files">${esc(T('Dodaj pliki'))}</button>` : ''}</span>` : ''}</div>`;
       return;
     }
-    g.innerHTML = isG ? part.map((x, i) => `<div class="st" tabindex="0" role="button" data-a="grp" data-i="${page * per + i}">${cover(x.t)}<span class="tx"><b>${esc(x.name)}</b><small>${esc(x.small)}</small></span></div>`).join('')
-      : part.map((t, i) => `<div class="st trk" tabindex="0" role="button" data-a="trk" data-i="${page * per + i}" data-id="${t.id}">${cover(t)}<span class="tx"><b>${esc(t.title)}</b><small>${esc([t.artist || T('Nieznany wykonawca'), t.album].filter(Boolean).join(' · '))}</small></span><span class="du">${t.dur ? time(t.dur) : ''}</span>${sub && sub.kind === 'lst' ? btn('rml', 'x', T('Usuń z listy'), 'pl', `data-id="${t.id}"`) : btn('addl', 'plus', T('Dodaj do listy'), 'pl', `data-id="${t.id}"`)}${heart(t.id, 'fav')}</div>`).join('');
+    g.innerHTML = isG ? part.map((x, i) => `<div class="st" tabindex="0" role="button" data-a="grp" data-i="${page * per + i}">${cover(x.t)}<span class="tx"><b>${esc(x.name)}</b><small>${esc(x.small)}</small></span>${tab === 'pod' ? `<button type="button" class="fav ${podFav.has(x.key) ? 'on' : ''}" data-a="pfav" data-id="${x.key}" title="${esc(podFav.has(x.key) ? T('Usuń z ulubionych') : T('Dodaj do ulubionych'))}" aria-label="${esc(podFav.has(x.key) ? T('Usuń z ulubionych') : T('Dodaj do ulubionych'))}">${IC.heart}</button>` : ''}</div>`).join('')
+      : part.map((t, i) => `<div class="st trk" tabindex="0" role="button" data-a="trk" data-i="${page * per + i}" data-id="${t.id}">${cover(t)}<span class="tx"><b>${esc(t.title)}</b><small>${esc(sub && sub.kind === 'pod' ? (t.when ? new Date(t.when * 1000).toLocaleDateString(lang) : '') : [t.artist || T('Nieznany wykonawca'), t.album].filter(Boolean).join(' · '))}</small></span><span class="du">${t.dur ? time(t.dur) : ''}</span>${sub && sub.kind === 'lst' ? btn('rml', 'x', T('Usuń z listy'), 'pl', `data-id="${t.id}"`) : btn('addl', 'plus', T('Dodaj do listy'), 'pl', `data-id="${t.id}"`)}${heart(t.id, 'fav')}</div>`).join('');
     marks();
   }
   const heart = (id, cls) => { const on = favs.has(id), l = on ? T('Usuń z ulubionych') : T('Dodaj do ulubionych'); return `<button type="button" class="${cls} fav ${on ? 'on' : ''}" data-a="fav" data-id="${id}" title="${esc(l)}" aria-label="${esc(l)}">${IC.heart}</button>`; };
@@ -262,7 +289,7 @@
   function player() {
     const t = cur(), m = document.documentElement.classList.contains('mini'), r = [T('Powtarzanie: wyłączone'), T('Powtarzanie: wszystko'), T('Powtarzanie: jeden utwór')][repeat];
     $('#player').innerHTML = `${cover(t, 'big', t && !m ? `role="button" tabindex="0" data-a="full" title="${esc(T('Pełny ekran'))}" aria-label="${esc(T('Pełny ekran'))}"` : '')}<div class="now"><b>${esc(t ? t.title : T('Wybierz utwór albo otwórz serwis'))}</b><span class="np">${esc(t ? [t.artist || T('Nieznany wykonawca'), t.album].filter(Boolean).join(' · ') : '')}</span><div class="seek"><span id="a">0:00</span><input id="sk" type="range" min="0" max="1000" value="0" aria-label="${esc(T('Pozycja w utworze'))}" ${t ? '' : 'disabled'}><span id="b">0:00</span><em class="ql"></em></div></div>
-      <div class="ctl">${btn('shuf', 'shuf', T('Losowo'), 'hm ' + (shuffle ? 'on' : ''), `aria-pressed="${shuffle}"`)}${btn('prev', 'prev', T('Poprzedni'))}<button type="button" class="main" data-a="play"></button>${btn('next', 'next', T('Następny'))}${btn('rep', repeat === 2 ? 'rep1' : 'rep', r, 'hm ' + (repeat ? 'on' : ''))}</div>
+      <div class="ctl">${t && t.pod ? btn('bk', 'bk', T('15 sekund wstecz'), 'hm') : btn('shuf', 'shuf', T('Losowo'), 'hm ' + (shuffle ? 'on' : ''), `aria-pressed="${shuffle}"`)}${btn('prev', 'prev', T('Poprzedni'))}<button type="button" class="main" data-a="play"></button>${btn('next', 'next', T('Następny'))}${t && t.pod ? btn('fw', 'fw', T('30 sekund do przodu'), 'hm') : btn('rep', repeat === 2 ? 'rep1' : 'rep', r, 'hm ' + (repeat ? 'on' : ''))}</div>
       <div class="side">${t && !m ? heart(t.id, 'ic hm') + btn('lyr', 'lyr', T('Tekst utworu'), 'hm nt') + btn('que', 'que', T('Kolejka'), 'hm') : ''}${btn('eq', 'eq', T('Dźwięk'), 'hm ' + (fxOn() ? 'on' : ''))}${btn('sleep', 'sleep', sleepAt ? T('Timer snu: {n} min', { n: Math.ceil((sleepAt - Date.now()) / 60000) }) : T('Timer snu'), 'hm ' + (sleepAt ? 'on' : ''))}${P.kind ? '' : btn('mini', 'mini', m ? T('Wróć do pełnego okna') : T('Miniodtwarzacz'), m ? 'on' : '')}<span class="vol hm">${IC.vol.replace('<svg', '<svg width="20" height="20"')}<input id="vl" type="range" min="0" max="100" value="${Math.round(au.volume * 100)}" aria-label="${esc(T('Głośność'))}"></span></div>`;
     playIcon(); seekUi(); idle(); place(); quality();
   }
@@ -362,7 +389,7 @@
   function foldersDlg() { dialog(T('Foldery z muzyką'), `${lib.folders.map((f, i) => `<div class="fl"><span title="${esc(f)}">${esc(f)}</span>${btn('rmf', 'x', T('Usuń folder z listy'), '', `data-i="${i}"`)}</div>`).join('')}${P.kind === 'web' && !P.remembers ? `<p class="dtext">${esc(T('Ta przeglądarka nie zapamiętuje plików. Po ponownym otwarciu strony dodaj je jeszcze raz.'))}</p>` : ''}<div class="rowb">${P.kind === 'web' && !P.canFolder ? '' : `<button type="button" class="btn" data-a="add">${esc(T('Dodaj folder'))}</button>`}${P.kind === 'web' ? `<button type="button" class="btn" data-a="files">${esc(T('Dodaj pliki'))}</button>` : ''}<button type="button" class="btn off" data-a="scan">${esc(T('Odśwież bibliotekę'))}</button></div>`); }
   const newForm = id => `<form id="nl" data-id="${id || ''}" class="rowb"><input id="nln" class="tin" maxlength="80" placeholder="${esc(T('Nazwa listy'))}" aria-label="${esc(T('Nazwa listy'))}"><button class="btn">${esc(T('Utwórz'))}</button></form>`;
   function newlDlg(id) { dialog(T('Nowa lista'), newForm(id)); $('#nln').focus(); }
-  function addlDlg(id) { const t = byId.get(id); dialog(t ? t.title : T('Dodaj do listy'), `<div class="lls"><button type="button" class="ci" data-a="qnext" data-id="${id}">${IC.next}<span>${esc(T('Odtwórz jako następny'))}</span></button><button type="button" class="ci" data-a="qlast" data-id="${id}">${IC.que}<span>${esc(T('Dodaj na koniec kolejki'))}</span></button>${t && t.net ? `<button type="button" class="ci" data-a="nsite" data-id="${id}">${IC.out}<span>${esc(T('Otwórz na stronie Audius'))}</span></button>` : ''}</div><h4>${esc(T('Dodaj do listy'))}</h4>` + (lists.length ? `<div class="lls">${lists.map(l => `<button type="button" class="ci" data-a="putl" data-l="${l.id}" data-id="${id}">${IC.list}<span>${esc(l.name)}</span><small>${l.ids.length}</small></button>`).join('')}</div><div class="rowb"><button type="button" class="btn" data-a="newl" data-id="${id}">${esc(T('Nowa lista'))}</button></div>` : newForm(id))); }
+  function addlDlg(id) { const t = byId.get(id); dialog(t ? t.title : T('Dodaj do listy'), `<div class="lls"><button type="button" class="ci" data-a="qnext" data-id="${id}">${IC.next}<span>${esc(T('Odtwórz jako następny'))}</span></button><button type="button" class="ci" data-a="qlast" data-id="${id}">${IC.que}<span>${esc(T('Dodaj na koniec kolejki'))}</span></button>${t && t.net ? `<button type="button" class="ci" data-a="nsite" data-id="${id}">${IC.out}<span>${esc(t.pod ? T('Strona podcastu') : T('Otwórz na stronie Audius'))}</span></button>` : ''}</div><h4>${esc(T('Dodaj do listy'))}</h4>` + (lists.length ? `<div class="lls">${lists.map(l => `<button type="button" class="ci" data-a="putl" data-l="${l.id}" data-id="${id}">${IC.list}<span>${esc(l.name)}</span><small>${l.ids.length}</small></button>`).join('')}</div><div class="rowb"><button type="button" class="btn" data-a="newl" data-id="${id}">${esc(T('Nowa lista'))}</button></div>` : newForm(id))); }
   function addList(name, ids) { keep(ids); const l = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, ids }; lists.push(l); saveLists(); return l; }
   function lyrMark() {
     if (!lyr || !lyr.s.length) return; let i = -1; while (i + 1 < lyr.s.length && lyr.s[i + 1].t <= au.currentTime + 0.15) i++;
@@ -389,6 +416,8 @@
   let pend = null; const refocus = (a, k) => { const b = $(`.que [data-a=${a}][data-k="${k}"]:not(:disabled)`) || $(`.que [data-a=qgo][data-k="${k}"]`) || $('#dlg button'); if (b) b.focus(); };
   const act = {
     tab: d => { tab = d.k; store.set('tab', tab); sub = null; page = 0; q = ''; if (tab === 'net') netLoad(); render(); }, back: () => { sub = null; page = 0; q = ''; render(); }, pg: d => { page += +d.d; render(); },
+    bk: () => { au.currentTime = Math.max(0, au.currentTime - 15); }, fw: () => { au.currentTime += 30; }, pre2: () => { pods.st = ''; render(); }, psite: () => { const f = pods.l.find(x => sub && x.key === sub.key); if (f) P.openUrl(f.page); },
+    pfav: d => { if (!podFav.delete(d.id)) podFav.add(d.id); store.set('podfav', [...podFav]); render(); },
     nre: () => { found.st = ''; render(); }, nsite: d => P.openUrl((byId.get(d.id) || {}).page || 'https://audius.co/'),
     svc: d => openSvc(d.id), sback: () => P.svcNav('back'), sre: () => { site.failed = false; P.svcNav('reload'); services(); }, sout: () => { P.svcNav('browser'); }, alt: d => P.openService(d.id, d.h), about: aboutDlg, how: howDlg, close, folders: foldersDlg, eq: eqDlg, sleep: sleepDlg,
     wipe: async d => { const n = SV.find(s => s[0] === d.id)[1]; if (confirm(T('Usunąć z programu dane logowania: {s}?', { s: n })) && await P.clearService(d.id)) { if (now === d.id) { now = ''; site = {}; services(); } toast(T('Usunięto dane logowania: {s}', { s: n })); } },
@@ -417,7 +446,7 @@
     else if (t.id === 'fxr') { setFx({ rate: +t.value }); t.nextElementSibling.textContent = pct(fx.rate); } else if (t.id === 'fxh') { setFx({ hall: +t.value }); t.nextElementSibling.textContent = pct(fx.hall); } else if (t.id === 'fxb') { blend = +t.value; store.set('blend', blend); t.nextElementSibling.textContent = secs(blend); }
   });
   document.addEventListener('submit', e => { e.preventDefault(); const n = $('#nln').value.trim(), id = e.target.dataset.id; if (!n) return; addList(n, pend || (id ? [id] : [])); if (pend) toast(T('Zapisano.')); pend = null; close(); render(); if (id) toast(T('Dodano do listy: {s}', { s: n })); });
-  document.addEventListener('change', e => { if (e.target.id === 'fxk') setFx({ keep: e.target.checked }); if (e.target.id === 'fxn') setFx({ night: e.target.checked }); if (e.target.matches('[data-eq], #fxr, #fxh')) { const i = e.target.id || e.target.dataset.eq; eqDlg(); (document.getElementById(i) || $(`[data-eq="${i}"]`)).focus({ preventScroll: true }); } if (e.target.id === 'lvl') { level = e.target.checked; store.set('level', level); eqApply(); } if (e.target.id === 'sk' || e.target.id === 'fsk') { drag = false; if (isFinite(au.duration)) au.currentTime = e.target.value / 1000 * au.duration; } });
+  document.addEventListener('change', e => { if (e.target.id === 'pl') { podLang = e.target.value; store.set('podlang', podLang); page = 0; render(); } if (e.target.id === 'fxk') setFx({ keep: e.target.checked }); if (e.target.id === 'fxn') setFx({ night: e.target.checked }); if (e.target.matches('[data-eq], #fxr, #fxh')) { const i = e.target.id || e.target.dataset.eq; eqDlg(); (document.getElementById(i) || $(`[data-eq="${i}"]`)).focus({ preventScroll: true }); } if (e.target.id === 'lvl') { level = e.target.checked; store.set('level', level); eqApply(); } if (e.target.id === 'sk' || e.target.id === 'fsk') { drag = false; if (isFinite(au.duration)) au.currentTime = e.target.value / 1000 * au.duration; } });
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && !$('#dlg').hidden) return close();
     const st = e.target.closest && e.target.closest('.st, .logo.big[role]');

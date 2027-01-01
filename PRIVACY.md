@@ -10,6 +10,7 @@
 - Ikony serwisów program pobiera ze stron tych serwisów przy pierwszym uruchomieniu i odświeża co 30 dni. Serwis widzi wtedy zwykłe wejście na stronę (adres IP), bez Twojego konta i ciasteczek. Na Androidzie i w przeglądarce ikony wczytują się po otwarciu zakładki Serwisy; gdy strona serwisu nie odda ikony, pobiera ją usługa ikon Google.
 - Blokada reklam (program na komputer) pobiera listy filtrów z serwerów uBlock Origin, AdGuard i EasyList. Serwery te widzą zwykłe pobranie pliku (adres IP), bez informacji o tym, czego słuchasz. Blokadę można wyłączyć w ustawieniach programu.
 - Audius: po otwarciu tej zakładki program pobiera z api.audius.co listę, okładki i utwory, które włączysz. Audius widzi adres IP, wpisane szukanie i nazwę programu, bez konta. Kto nie otwiera tej zakładki ani nie gra tych utworów, nie łączy się z Audius. Ulubione i listy zostają na urządzeniu; okładki polubionych utworów wczytują się z serwerów Audius.
+- Podcasty: po otwarciu tej zakładki program pobiera katalog z serwera GitHub (raw.githubusercontent.com), a okładki i odcinki z serwerów ich autorów. Te serwery widzą adres IP. To, czego szukasz i słuchasz, nie trafia do nas; miejsce przerwania odcinka zostaje na urządzeniu.
 - Teksty utworów są czytane tylko z Twoich plików.
 - „Najczęściej słuchane” to licznik odtworzeń Twoich plików. Powstaje i zostaje na tym urządzeniu, nikt poza Tobą go nie widzi.
 
@@ -24,6 +25,7 @@
 - Services opened in a browser use that browser’s data.
 - The bar with other Paker programs loads its list and pictures from pakersoft.com. The Widevine component is downloaded from Google.
 - Audius: when you open this tab the program gets the list, covers and tracks you play from api.audius.co. Audius sees your IP address, your search text and the program name, with no account. Favourites and playlists stay on your device; covers of saved tracks load from Audius servers.
+- Podcasts: when you open this tab the program gets the catalogue from GitHub (raw.githubusercontent.com), and covers and episodes from their authors' servers. Those servers see your IP address. Your searches and listening are not sent to us; your place in an episode stays on your device.
 - Service icons are fetched from the services’ pages on first start and every 30 days, without your account or cookies; the service sees your IP address.
 
 Kontakt / Contact: pakersoft@gmail.com

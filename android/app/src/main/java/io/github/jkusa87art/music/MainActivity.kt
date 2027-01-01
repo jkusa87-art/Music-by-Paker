@@ -206,7 +206,7 @@ class MainActivity : Activity() {
         /** Opisy utworów z Audius do powiadomienia i ekranu blokady. */
         @JavascriptInterface fun net(json: String) = Library.remember(json)
         @JavascriptInterface fun play(json: String, at: Int, repeat: Int) { val l = list(json); if (at !in l.indices) return
-            with { p -> if (ids(p) == l) p.seekToDefaultPosition(at) else p.setMediaItems(items(l), at, 0L); p.repeatMode = mode(repeat); p.prepare(); p.play() } }
+            with { p -> if (ids(p) == l && at == p.currentMediaItemIndex && Library.episode(l[at])) Unit else if (ids(p) == l) p.seekToDefaultPosition(at) else p.setMediaItems(items(l), at, 0L); p.repeatMode = mode(repeat); p.prepare(); p.play() } }
         /** Nowa kolejność (losowo) bez przerywania bieżącego utworu. */
         @JavascriptInterface fun queue(json: String, at: Int) { val l = list(json); if (at !in l.indices) return
             with { p ->

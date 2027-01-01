@@ -16,4 +16,10 @@ await pg.locator('.st').first().click(); let loud = 0; for (let i = 0; i < 40 &&
 await w(2500); ok('gra i słychać, poziom ' + loud.toFixed(3) + ', czas ' + await pg.textContent('#a'), loud >= 0.005 && await pg.textContent('#a') !== '0:00');
 ok('okładka', await pg.evaluate(() => { const i = document.querySelector('#player img'); return !i || i.naturalWidth > 0; })); await pg.screenshot({ path: 'shots/audius-prawdziwy.png' });
 await pg.fill('#q', 'lofi'); await w(5000); ok('szukanie: ' + await pg.textContent('#cnt'), await pg.locator('#grid .st').count() > 0);
+// podcasty: prawdziwy katalog, gdy robot już go ułożył; pojedynczy serwer może nie odpowiadać
+if (await fetch('https://raw.githubusercontent.com/jkusa87-art/jkusa87-art.github.io/podcasty/pl.json').then(r => r.ok).catch(() => false)) {
+  await pg.click('[data-k=pod]'); await pg.waitForSelector('#grid .st', { timeout: 30000 }); ok('podcasty po polsku: ' + await pg.textContent('#cnt'), true); await pg.screenshot({ path: 'shots/podcasty-prawdziwe.png' }); let gra = 0;
+  for (let i = 0; i < 6; i++) { await pg.locator('#grid .st').nth(i).click(); await pg.locator('#grid .st').first().click(); await w(7000); const t = await pg.textContent('#a'); if (t !== '0:00') gra++; console.log('INFO ' + await pg.textContent('.now .np') + ' ' + t); await pg.click('[data-a=back]'); }
+  ok('podcasty grają: ' + gra + ' z 6', gra >= 4);
+} else console.log('::warning::Katalog podcastów jeszcze nie powstał');
 await b.close(); srv.close(); process.exit(bad ? 1 : 0);

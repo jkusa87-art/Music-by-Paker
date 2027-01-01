@@ -81,6 +81,7 @@ class MusicService : MediaSessionService() {
             override fun onMediaItemTransition(i: MediaItem?, reason: Int) {
                 // przy zgaszonym ekranie utwór z internetu potrzebuje także Wi-Fi
                 player.setWakeMode(if (i != null && Library.stream(i.mediaId) != null) C.WAKE_MODE_NETWORK else C.WAKE_MODE_LOCAL)
+                if (i != null && Library.episode(i.mediaId)) { val p = places().optLong(i.mediaId); if (p > 0) player.seekTo(p) }
                 if (reason != Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED) { heard = 0; counted = false } }
             override fun onPlayerError(e: PlaybackException) { // uszkodzony plik nie zatrzymuje całej listy
                 android.util.Log.w("PakerMusic", "Playback error " + e.errorCodeName)
@@ -113,8 +114,16 @@ class MusicService : MediaSessionService() {
                 heard += (STEP * p.playbackParameters.speed).toLong(); val id = p.currentMediaItem?.mediaId
                 if (id != null && p.duration > 0 && heard >= minOf(30_000L, p.duration / 2)) { counted = true; add(id) }
             }
+            if (p.isPlaying) p.currentMediaItem?.mediaId?.takeIf { Library.episode(it) }?.let { place(it, p.currentPosition, p.duration) }
             meter.postDelayed(this, STEP)
         }
+    }
+    /** Miejsce, w którym przerwano odcinek podcastu. Przesłuchany do końca zaczyna się od nowa. */
+    private fun places() = try { JSONObject(prefs(this).getString("places", "{}") ?: "{}") } catch (_: Exception) { JSONObject() }
+    private fun place(id: String, at: Long, all: Long) {
+        val o = places(); o.remove(id); if (at > 10_000 && all > 0 && all - at > 30_000) o.put(id, at)
+        while (o.length() > 300) o.remove(o.keys().next())
+        prefs(this).edit().putString("places", o.toString()).apply()
     }
     private fun add(id: String) {
         val o = try { JSONObject(plays(this)) } catch (_: Exception) { JSONObject() }; val c = Calendar.getInstance()

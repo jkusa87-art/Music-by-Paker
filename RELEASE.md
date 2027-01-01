@@ -1,9 +1,9 @@
-## Cała Twoja Muzyka by Paker 0.7.0
+## Cała Twoja Muzyka by Paker 0.8.0
 
-- **Nowa zakładka Audius**: muzyka niezależnych wykonawców, za darmo i bez konta. Od razu widać, co jest teraz popularne, a u góry jest szukanie.
-- Utwory z Audius działają razem z Twoimi plikami: ta sama kolejka, ulubione, listy odtwarzania, pełny ekran, korektor, tempo i timer snu. Na Androidzie grają też przy zgaszonym ekranie.
-- Plus przy utworze pozwala otworzyć jego stronę w Audius i poznać wykonawcę.
-- Poprawka: w szukaniu można wpisać kilka słów ze spacją.
-- Wszystkie zakładki mieszczą się w oknie bez przewijania.
+- **Nowa zakładka Podcasty**: popularne podcasty w 14 językach, za darmo i bez konta. Język podcastów można zmienić obok szukania.
+- Odcinek zaczyna się tam, gdzie go przerwano. Przy odcinku są przyciski: 15 sekund wstecz i 30 sekund do przodu, a tempo ustawisz w oknie „Dźwięk”.
+- Serce przy podcaście przesuwa go na początek listy.
+- Odcinki można dodawać do kolejki, ulubionych i list. Na Androidzie grają też przy zgaszonym ekranie.
+- Na komputerze i w przeglądarce korektor i pogłos nie działają dla podcastów, bo ich serwery na to nie pozwalają.
 
-New Audius tab: music by independent artists, free and without an account, with popular tracks and search. Audius tracks share the queue, favourites, playlists, full screen, equaliser and sleep timer with your own files, and on Android they keep playing with the screen off. Also fixed: searching for several words separated by spaces.
+New Podcasts tab: popular podcasts in 14 languages, free and without an account. Episodes resume where you stopped, with 15 seconds back and 30 seconds forward buttons and adjustable tempo. The heart keeps a podcast at the top of the list. Episodes work with the queue, favourites and playlists, and on Android they keep playing with the screen off. On desktop and in the browser the equaliser and reverb do not apply to podcasts.
