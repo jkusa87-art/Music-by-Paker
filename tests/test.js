@@ -13,6 +13,10 @@ for (const u of ['https://accounts.google.evil.io/', 'https://accounts.google.pl
   for (const z of [{ is_stream_gated: true }, { is_delete: true }, { access: { stream: false } }, { id: '../x' }, { title: '' }]) assert.equal(A.read({ data: [{ ...r, ...z }] }).length, 0, JSON.stringify(z));
   const [w] = A.read({ data: [{ ...r, artwork: { '480x480': 'javascript:1' }, permalink: '//zle.example/x' }] }); assert.equal(w.cover, ''); assert.equal(w.page, 'https://audius.co/'); assert.deepEqual(A.read(null), []);
   assert(A.is('xAl6w0qR') && !A.is('m12') && !A.is('0123456789abcdef') && !A.is('x../a')); assert.equal(A.url('xAl6w0qR'), 'https://api.audius.co/v1/tracks/Al6w0qR/stream?app_name=PakerMusic'); }
+// podcasty: tylko odcinki z bezpiecznym adresem, bez powtórek
+{ const O = require('../shared/podcasty'), e = { id: 11, t: ' Odcinek ', d: 1767225600, s: 1800, u: 'https://a.example/1.mp3?x=1&y=2' }, p = { id: 5, t: 'Podcast', a: 'Ktoś', c: 'https://a.example/c.jpg', w: 'javascript:1', e: [e, e, { ...e, id: 12, u: 'http://a.example/2.mp3' }, { ...e, id: '../x' }, null] };
+  const r = O.read({ v: 1, p: [p, { ...p, id: 6, e: [] }, null] }); assert.equal(r.length, 1); assert.equal(r[0].e.length, 1); const t = r[0].e[0]; assert.deepEqual([t.id, t.title, t.artist, t.dur, t.url, t.page, t.net], ['p11', 'Odcinek', 'Podcast', 1800, e.u, '', 1]);
+  assert(O.is('p11') && !O.is('p') && !O.is('x11') && !O.is('p1/2') && O.valid(t) && !O.valid({ ...t, url: 'javascript:1' })); assert.deepEqual(O.read(null), []); }
 (async () => {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'mu-')), m = path.join(d, 'm', 'Zażółć'); fs.mkdirSync(m, { recursive: true });
   const cover = path.join(__dirname, '..', 'art', 'icon.png');

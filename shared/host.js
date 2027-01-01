@@ -69,7 +69,7 @@
     setInterval(() => { if (!audio.paused && !document.hidden) audio.dispatchEvent(new Event('timeupdate')); }, 500);
     window.pakerNative = (n, v) => { if (n === 'lib') tracks = v.tracks; emit(n, v); };
     window.paker = { ...base, kind: 'android', audio, coverUrl: c => 'cover/' + c,
-      remote: { net: l => N.net(JSON.stringify(l.map(t => ({ id: t.id, title: t.title, artist: t.artist, cover: t.cover })))), play: (ids, i, r) => N.play(JSON.stringify(ids), i, r), queue: (ids, i) => N.queue(JSON.stringify(ids), i), repeat: r => N.repeat(r), eq: g => N.eq(JSON.stringify(g)), fx: x => N.fx(x.rate, x.keep, x.hall, x.night), plays: () => { try { return JSON.parse(N.plays()); } catch { return {}; } }, sleep: m => N.sleep(m), state: () => N.state() },
+      remote: { net: l => N.net(JSON.stringify(l.map(t => ({ id: t.id, title: t.title, artist: t.artist, cover: t.cover, url: t.url })))), play: (ids, i, r) => N.play(JSON.stringify(ids), i, r), queue: (ids, i) => N.queue(JSON.stringify(ids), i), repeat: r => N.repeat(r), eq: g => N.eq(JSON.stringify(g)), fx: x => N.fx(x.rate, x.keep, x.hall, x.night), plays: () => { try { return JSON.parse(N.plays()); } catch { return {}; } }, sleep: m => N.sleep(m), state: () => N.state() },
       info: async () => ({ version: N.version(), services: { ...services, ...Object.fromEntries(JSON.parse(N.embeds()).map(k => [k, 'app'])) }, icons: {}, hasTray: false, adblock: N.adblock() }), setAdblock: on => N.setAdblock(on),
       lib: async () => { setTimeout(() => N.load()); return { folders: [], tracks: [], scanning: true, perm: N.allowed() }; },
       addFolder: async () => { N.ask(); return false; }, rescan: () => N.load(),

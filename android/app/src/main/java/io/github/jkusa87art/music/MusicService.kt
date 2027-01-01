@@ -81,7 +81,11 @@ class MusicService : MediaSessionService() {
             override fun onMediaItemTransition(i: MediaItem?, reason: Int) {
                 // przy zgaszonym ekranie utwór z internetu potrzebuje także Wi-Fi
                 player.setWakeMode(if (i != null && Library.stream(i.mediaId) != null) C.WAKE_MODE_NETWORK else C.WAKE_MODE_LOCAL)
-                if (reason != Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED) { heard = 0; counted = false } }
+                if (reason != Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED) { heard = 0; counted = false }
+                // podcast wraca do miejsca, w którym go przerwano
+                val at = i?.let { where().getLong(it.mediaId, 0L) } ?: 0L; if (at > 0 && player.currentPosition < 1000) player.seekTo(at)
+                effects() }
+            override fun onPlayWhenReadyChanged(on: Boolean, reason: Int) { if (!on) keep() }
             override fun onPlayerError(e: PlaybackException) { // uszkodzony plik nie zatrzymuje całej listy
                 android.util.Log.w("PakerMusic", "Playback error " + e.errorCodeName)
                 if (++failures < 5 && player.hasNextMediaItem()) { player.seekToNextMediaItem(); player.prepare() }
@@ -98,10 +102,18 @@ class MusicService : MediaSessionService() {
         sound(); effects(); meter.postDelayed(tick, STEP)
     }
 
+    private fun where() = getSharedPreferences("podcasty", Context.MODE_PRIVATE)
+    /** Miejsce w odcinku; skończony odcinek zaczyna się od nowa. */
+    private fun keep() {
+        val p = session?.player ?: return; val id = p.currentMediaItem?.mediaId ?: return; if (!Library.podcast(id) || p.duration <= 0) return
+        val at = p.currentPosition; if (at < 1000) return
+        if (at > 15_000 && p.duration - at > 20_000) where().edit().putLong(id, at).apply() else where().edit().remove(id).apply()
+    }
+
     /** Tempo zmienia też wysokość dźwięku, jak na płycie; „keep” ją zachowuje. */
     private fun effects() {
         val p = session?.player ?: return; val s = prefs(this); val r = s.getFloat("rate", 1f).coerceIn(0.5f, 1.5f)
-        p.playbackParameters = PlaybackParameters(r, if (s.getBoolean("keep", false)) 1f else r)
+        p.playbackParameters = PlaybackParameters(r, if (s.getBoolean("keep", false) || p.currentMediaItem?.let { Library.podcast(it.mediaId) } == true) 1f else r)
         fx.hall = s.getFloat("hall", 0f).coerceIn(0f, 1f); fx.night = s.getBoolean("night", false)
     }
 
@@ -113,6 +125,7 @@ class MusicService : MediaSessionService() {
                 heard += (STEP * p.playbackParameters.speed).toLong(); val id = p.currentMediaItem?.mediaId
                 if (id != null && p.duration > 0 && heard >= minOf(30_000L, p.duration / 2)) { counted = true; add(id) }
             }
+            if (p.isPlaying) keep()
             meter.postDelayed(this, STEP)
         }
     }

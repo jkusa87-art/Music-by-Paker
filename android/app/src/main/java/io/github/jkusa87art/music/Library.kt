@@ -28,14 +28,16 @@ internal object Library {
     data class Song(val id: String, val title: String, val artist: String, val album: String, val albumId: Long)
     @Volatile var songs: Map<String, Song> = emptyMap()
 
-    /** Utwory z Audius: „x” + numer. Adres składamy tutaj, a opis i okładkę podaje interfejs. */
-    data class Web(val title: String, val artist: String, val cover: String)
-    private val NET = Regex("x[A-Za-z0-9]{3,16}"); private val web = java.util.concurrent.ConcurrentHashMap<String, Web>()
-    fun stream(id: String): String? = if (NET.matches(id)) "https://api.audius.co/v1/tracks/${id.substring(1)}/stream?app_name=PakerMusic" else null
+    /** Utwory z internetu: „x” + numer z Audius (adres składamy tutaj) albo „p” + numer odcinka podcastu (adres podaje interfejs razem z opisem i okładką). */
+    data class Web(val title: String, val artist: String, val cover: String, val url: String)
+    private val POD = Regex("p[1-9][0-9]{0,14}"); private val NET = Regex("x[A-Za-z0-9]{3,16}"); private val web = java.util.concurrent.ConcurrentHashMap<String, Web>()
+    fun stream(id: String): String? = if (NET.matches(id)) "https://api.audius.co/v1/tracks/${id.substring(1)}/stream?app_name=PakerMusic" else if (podcast(id)) web[id]?.url?.ifEmpty { null } else null
+    fun podcast(id: String) = POD.matches(id)
+    private fun safe(u: String) = if (u.startsWith("https://")) u else ""
     fun web(id: String): Web? = web[id]
     fun remember(json: String) {
         val a = try { JSONArray(json) } catch (_: Exception) { return }
-        for (i in 0 until a.length()) { val o = a.optJSONObject(i) ?: continue; val id = o.optString("id"); if (NET.matches(id)) web[id] = Web(o.optString("title"), o.optString("artist"), o.optString("cover").takeIf { it.startsWith("https://") } ?: "") }
+        for (i in 0 until a.length()) { val o = a.optJSONObject(i) ?: continue; val id = o.optString("id"); if (NET.matches(id) || podcast(id)) web[id] = Web(o.optString("title"), o.optString("artist"), safe(o.optString("cover")), safe(o.optString("url"))) }
     }
 
     /** Odczyt spisu – poza głównym wątkiem. */

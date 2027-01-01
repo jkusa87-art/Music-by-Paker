@@ -55,7 +55,7 @@ html.mini #player .now { min-width: 0; } html.mini #player .side .ic, html.mini 
 /* Nazwa programu: „by Paker” tylko tam, gdzie zostaje miejsce na wszystkie zakładki. */
 .brand i { font-style: normal; } @media (max-width: 1400px) { .brand i { display: none; } }
 
-/* Osiem zakładek mieści się w oknie bez przewijania. */
+/* Dziewięć zakładek mieści się w oknie bez przewijania. */
 @media (min-width: 601px) and (max-width: 1400px) { #tabs { gap: 0; } .tab { padding: 8px 7px; gap: 4px; font-size: 14px; } #howTo span { display: none; } }
 @media (min-width: 601px) and (max-width: 1100px) { .tab svg { display: none; } #howTo svg { display: block; } }
 @media (min-width: 601px) and (max-width: 960px) { .tab { padding: 8px 3px; font-size: 13px; } }
@@ -152,3 +152,8 @@ html.mini #player .now { min-width: 0; } html.mini #player .side .ic, html.mini 
 /* wąski ekran: tekst otwiera się dotknięciem okładki, a przyciski mieszczą się w jednym rzędzie */
 @media (max-width: 900px) { #player .ql { display: none; } }
 @media (max-width: 600px) { #player .nt { display: none; } #bar { gap: 4px; } #crumbs > b:first-child { display: none; } #bar .search { flex: 1 1 60px; min-width: 0; } #bar .search input { min-width: 0; width: 100%; } #bar > .ic { width: 38px; flex: none; } #pager { flex: none; } }
+
+#podl { max-width: 150px; padding: 8px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--tx); font: inherit; }
+@media (max-width: 600px) { #podl { max-width: 110px; } }
+#tabs.t1 .tab, #tabs.t2 .tab { padding: 8px 6px; } #tabs.t1 .tab:not(#howTo) svg, #tabs.t2 .tab:not(#howTo) svg, #tabs:is(.t1, .t2, .t3) #howTo span, #tabs.t3 .tab:not(.on) span { display: none; }
+#tabs.t2 .tab { padding: 8px 4px; font-size: 13px; } #tabs.t3 .tab { padding: 8px; } #tabs.t3 .tab svg { display: block; }
