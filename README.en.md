@@ -45,6 +45,7 @@ Short animated step-by-step guides to watch or read: **[see them all](https://pa
 - [Add your own music](https://pakersoft.com/pomoc/?app=music&lang=en&g=1)
 - [Build a playlist](https://pakersoft.com/pomoc/?app=music&lang=en&g=2)
 - [Sound and sleep timer](https://pakersoft.com/pomoc/?app=music&lang=en&g=3)
+- [Listen to independent artists on Audius](https://pakersoft.com/pomoc/?app=music&lang=en&g=4)
 
 ## 💬 Feedback and ideas
 

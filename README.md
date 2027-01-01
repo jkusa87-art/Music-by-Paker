@@ -45,6 +45,7 @@ Krótkie animowane instrukcje krok po kroku, do obejrzenia albo przeczytania: **
 - [Dodaj własną muzykę](https://pakersoft.com/pomoc/?app=music&lang=pl&g=1)
 - [Ułóż listę odtwarzania](https://pakersoft.com/pomoc/?app=music&lang=pl&g=2)
 - [Dźwięk i wyłączanie na noc](https://pakersoft.com/pomoc/?app=music&lang=pl&g=3)
+- [Słuchaj niezależnych wykonawców z Audius](https://pakersoft.com/pomoc/?app=music&lang=pl&g=4)
 
 ## 💬 Uwagi i pomysły
 
