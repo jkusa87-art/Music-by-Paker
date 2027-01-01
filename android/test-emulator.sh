@@ -45,8 +45,7 @@ adb shell am start -W -n "$pkg/.MainActivity" >/dev/null; sleep 4; dump; spot '(
 adb logcat -d -b crash > /tmp/c.log; if grep -Fq "Process: $pkg" /tmp/c.log; then cat /tmp/c.log; exit 1; fi
 # Audius: utwór z internetu w tym samym odtwarzaczu, także w tle (gdy serwer nie odpowiada, to tylko informacja)
 if curl -sf -m 20 'https://api.audius.co/v1/tracks/trending?limit=1&app_name=PakerMusic' -o /dev/null; then
-  tap '^Audius'; for n in $(seq 1 15); do sleep 2; dump; p=$(spot '\|Add to playlist$') && break; done; look audius; [[ -n "${p:-}" ]] || { echo 'Audius: pusta lista'; why; exit 1; }
-  adb logcat -c; adb shell input tap $((W * 3 / 10)) "${p#* }"
+  tap '^Audius'; sleep 12; look audius; adb logcat -c; at 330 333 # muzyka gra i pasek się rusza, więc uiautomator bywa zajęty
   for n in $(seq 1 15); do sleep 2; log; grep -q 'Playing x' /tmp/m.log && break; done; cat /tmp/m.log; grep -q 'Playing x' /tmp/m.log || { look audius_blad; why; exit 1; }
   adb shell input keyevent HOME; sleep 6; adb shell dumpsys media_session | grep -A14 "$pkg" > /tmp/ms.txt; grep -E 'state=|description=' /tmp/ms.txt | head -4
   grep -Eq 'state=(PlaybackState \{state=)?(PLAYING|3)' /tmp/ms.txt || { echo 'Audius nie gra w tle'; exit 1; }; grep -q 'description=null' /tmp/ms.txt && { echo 'Audius: brak tytułu w powiadomieniu'; exit 1; }
