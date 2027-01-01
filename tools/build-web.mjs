@@ -1,10 +1,10 @@
 // Buduje wersję na stronę i do Androida z tych samych plików co program na komputer: node tools/build-web.mjs [folder]
-// Wymaga: (cd desktop && npm ci) oraz esbuild (npm install --no-save esbuild).
+// Wymaga: esbuild (npm install --no-save esbuild).
 import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url'; import { build } from 'esbuild';
 const R = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), out = path.resolve(process.argv[2] || path.join(R, 'dist-web'));
 fs.rmSync(out, { recursive: true, force: true }); fs.cpSync(path.join(R, 'shared'), out, { recursive: true });
 for (const f of ['sw.js', 'manifest.webmanifest']) fs.copyFileSync(path.join(R, 'web', f), path.join(out, f));
-await build({ entryPoints: [path.join(R, 'web', 'metadata.mjs')], outfile: path.join(out, 'metadata.js'), bundle: true, format: 'esm', minify: true, target: ['chrome80', 'safari15', 'firefox100'], nodePaths: [path.join(R, 'desktop', 'node_modules')], logLevel: 'warning' });
+await build({ entryPoints: [path.join(R, 'web', 'metadata.mjs')], outfile: path.join(out, 'metadata.js'), bundle: true, format: 'esm', minify: true, target: ['chrome80', 'safari15', 'firefox100'], logLevel: 'warning' });
 const v = JSON.parse(fs.readFileSync(path.join(R, 'desktop', 'package.json'), 'utf8')).version, p = path.join(out, 'index.html'); let h = fs.readFileSync(p, 'utf8');
 const put = (a, b) => { if (h.split(a).length !== 2) throw new Error('index.html: ' + a); h = h.replace(a, b); };
 put("img-src 'self' data: https:;", "img-src 'self' data: blob: https:;"); put("connect-src 'self' https://pakersoft.com https://api.audius.co;", "connect-src 'self' blob: https://pakersoft.com https://api.audius.co; manifest-src 'self'; worker-src 'self';"); put("media-src 'self' https:;", "media-src 'self' blob: https:;");

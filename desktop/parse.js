@@ -2,8 +2,8 @@
 /* Tagi i teksty piosenek: czyste funkcje wspólne dla komputera, przeglądarki i Androida. */
 const str = v => (typeof v === 'string' ? v.replace(/\0/g, '').trim().slice(0, 300) : '');
 /* Wyrównanie głośności z tagów ReplayGain (dB), ograniczone tak, żeby szczyt nagrania nie został przesterowany. */
-function gainOf(c) {
-  const g = c.replaygain_track_gain && c.replaygain_track_gain.dB, p = c.replaygain_track_peak && c.replaygain_track_peak.ratio;
+function gainOf(m) {
+  const g = m.gain, p = m.peak;
   if (!Number.isFinite(g)) return 0;
   return Math.round(Math.max(-24, Math.min(g, p > 0 ? -20 * Math.log10(p) : 0, 12)) * 100) / 100;
 }
@@ -23,10 +23,23 @@ function parseLrc(s) {
   }
   return sync.length ? { sync: sync.sort((a, b) => a.t - b.t).slice(0, 5000) } : { text: plain.join('\n').trim().slice(0, 100000) };
 }
+/* Słowa z tagów: najpierw te ze znacznikami czasu, potem zwykły tekst. */
+function lyricsOf(list) {
+  for (const y of list || []) if (y.sync && y.sync.length) return { sync: y.sync.map(k => ({ t: k.t, x: str(k.x) })) };
+  for (const y of list || []) { const r = parseLrc(y.text || ''); if (r.sync || r.text) return r; }
+  return null;
+}
+/* Pola utworu z tagów; okładka jest osobno, bo każda wersja trzyma ją gdzie indziej. */
+function fill(t, m) {
+  t.title = str(m.title) || t.title; t.artist = str(m.artist); t.album = str(m.album); t.aartist = str(m.albumArtist) || t.artist;
+  t.no = m.track; t.disc = m.disc; t.year = m.year; t.dur = Math.round(m.duration); t.gain = gainOf(m);
+  const p = m.picture; return p && p.data.length < 12e6 && /^image\/(jpe?g|png|webp)$/i.test(p.type) ? p : null;
+}
+const READ = 2; // numer czytnika tagów: po zmianie każdy plik jest czytany jeszcze raz
 /* Co jest w pliku: krótka nazwa formatu i jakość, do pokazania przy utworze. */
 function qualityOf(f) {
-  const c = String(f && f.codec || ''), n = [[/flac/i, 'FLAC'], [/alac|apple lossless/i, 'ALAC'], [/layer 3|mp3/i, 'MP3'], [/aac|mpeg-4/i, 'AAC'], [/opus/i, 'Opus'], [/vorbis/i, 'Ogg Vorbis'], [/pcm|ieee/i, 'WAV']].find(x => x[0].test(c)); if (!n) return null;
+  const c = String(f && f.codec || ''), n = [[/flac/i, 'FLAC'], [/alac/i, 'ALAC'], [/mp3/i, 'MP3'], [/^aac/i, 'AAC'], [/opus/i, 'Opus'], [/vorbis/i, 'Ogg Vorbis'], [/wav/i, 'WAV']].find(x => x[0].test(c)); if (!n) return null;
   const lossless = ['FLAC', 'ALAC', 'WAV'].includes(n[1]), num = v => (Number.isFinite(v) && v > 0 ? v : 0);
-  return { codec: n[1], lossless, bits: num(f.bitsPerSample), rate: num(f.sampleRate), kbps: lossless ? 0 : Math.round(num(f.bitrate) / 1000) };
+  return { codec: n[1], lossless, bits: num(f.bits), rate: num(f.rate), kbps: lossless ? 0 : Math.round(num(f.bitrate) / 1000) };
 }
-module.exports = { qualityOf, str, gainOf, decode, parseLrc };
+module.exports = { READ, qualityOf, str, gainOf, decode, parseLrc, lyricsOf, fill };

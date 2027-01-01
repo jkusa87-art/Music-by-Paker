@@ -1,6 +1,6 @@
 {
   "name": "music-by-paker",
-  "version": "0.7.1",
+  "version": "0.7.2",
   "private": true,
   "description": "Cała Twoja Muzyka by Paker — serwisy muzyczne i własne pliki w jednym programie",
   "main": "main.js",
@@ -15,8 +15,7 @@
     "sign:drm": "python -m castlabs_evs.vmp sign-pkg dist/win-unpacked"
   },
   "dependencies": {
-    "@ghostery/adblocker-electron": "^2.20.3",
-    "music-metadata": "^11.0.0"
+    "@ghostery/adblocker-electron": "^2.20.3"
   },
   "devDependencies": {
     "electron": "github:castlabs/electron-releases#v45.5.0+wvcus",
@@ -37,6 +36,7 @@
       "icons.js",
       "library.js",
       "parse.js",
+      "paker-tagi.js",
       "paker-folder.js", "preload.js",
       "app/**/*",
       "icon.png"

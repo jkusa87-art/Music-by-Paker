@@ -7,7 +7,7 @@ EN: All Your Music by Paker is free software licensed under the GNU GPL v3 (full
 You may use it free of charge at home, at work, at school and in public offices.
 The program's name and logo are not covered by the GPL – modified versions must use a different name.
 Kod źródłowy / Source code: https://github.com/jkusa87-art/Music-by-Paker
-Składniki obce / Third-party components: Electron for Content Security (MIT, castLabs), music-metadata (MIT). Składnik Widevine CDM należy do Google i jest pobierany osobno. Nazwy serwisów są znakami towarowymi ich właścicieli.
+Składniki obce / Third-party components: Electron for Content Security (MIT, castLabs). Składnik Widevine CDM należy do Google i jest pobierany osobno. Nazwy serwisów są znakami towarowymi ich właścicieli.
 
 ------------------------------------------------------------
 

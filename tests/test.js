@@ -32,6 +32,7 @@ for (const u of ['https://accounts.google.evil.io/', 'https://accounts.google.pl
   const l = L.readM3u(Buffer.from(L.writeM3u([a, g])), d); assert.deepEqual(l, [a.path, g.path]); assert.deepEqual(L.readM3u(Buffer.from('\ufeff#EXTM3U\nm/x.mp3\nhttps://x/y.mp3\n'), d), [path.join(d, 'm', 'x.mp3')]);
   // jakość pliku i profile słuchawek
   assert.deepEqual(await L.quality(g.path), { codec: 'FLAC', lossless: true, bits: 16, rate: 44100, kbps: 0 }); const mp = await L.quality(a.path); assert.equal(mp.codec, 'MP3'); assert(!mp.lossless && mp.kbps > 0); assert.equal(await L.quality(path.join(m, 'zepsuty.mp3')), null);
+  await require('./tagi')(L, d, cover);
   const Z = require('../shared/sound'), pr = Z.readProfile('Preamp: -6 dB\nFilter 1: ON PK Fc 1000 Hz Gain 5,0 dB Q 1.41\nFilter 2: OFF PK Fc 100 Hz Gain 9 dB Q 1'), cv = Z.curve(pr); assert(Math.abs(cv[5] - 5) < 0.6 && Math.abs(cv[1]) < 0.6, String(cv));
   const ge = Z.curve(Z.readProfile('GraphicEQ: 20 -4; 200 -4; 2000 2; 20000 2')); assert(Math.abs(ge[1] + 4) < 1 && Math.abs(ge[7] - 2) < 1, String(ge)); assert.equal(Z.readProfile('to nie profil'), null); assert(Z.readProfile('Filter 1: ON PK Fc 60 Hz Gain 40 dB Q 0.1').every(x => Math.abs(x) <= 12));
   // ikony serwisów: wybór najlepszej, odrzucenie nieobrazu, zapis
