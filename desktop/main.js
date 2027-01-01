@@ -121,7 +121,7 @@ function openApp(id) {
   // film na cały ekran zajmuje całe okno, nie tylko miejsce na serwis
   const fs = on => { full = on; win.setFullScreen(on); layout(); };
   wc.on('enter-html-full-screen', () => fs(true)); wc.on('leave-html-full-screen', () => fs(false));
-  v.failed = false; v.shown = false; v.setVisible(false); v.setBackgroundColor('#0d1526');
+  v.failed = false; v.shown = false; v.setVisible(false); v.setBackgroundColor('#0b101b');
   sites.set(id, v); win.contentView.addChildView(v); layout();
   wc.loadURL(S.service(id).url).catch(() => {});
 }
@@ -169,7 +169,7 @@ function setMini(on) {
 }
 function createWindow() {
   win = new BrowserWindow({
-    width: 1180, height: 760, minWidth: 640, minHeight: 520, backgroundColor: '#0d1526', title: appTitle(), icon: path.join(__dirname, 'icon.png'), show: false,
+    width: 1180, height: 760, minWidth: 640, minHeight: 520, backgroundColor: '#0b101b', title: appTitle(), icon: path.join(__dirname, 'icon.png'), show: false,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false, autoplayPolicy: 'no-user-gesture-required' },
   });
   win.once('ready-to-show', () => win && win.show());

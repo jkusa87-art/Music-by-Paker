@@ -106,8 +106,8 @@ class MainActivity : Activity() {
     @Suppress("DEPRECATION")
     private fun bars() {
         val dark = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
-        val c = Color.parseColor(if (dark) "#13203A" else "#FFFFFF")
-        web.setBackgroundColor(Color.parseColor(if (dark) "#0D1526" else "#F3F5F9"))
+        val c = Color.parseColor(if (dark) "#141B2A" else "#FFFFFF")
+        web.setBackgroundColor(Color.parseColor(if (dark) "#0B101B" else "#F6F7FA"))
         if (dark || Build.VERSION.SDK_INT >= 26) { window.statusBarColor = c; window.navigationBarColor = c }
         if (Build.VERSION.SDK_INT >= 26) window.decorView.systemUiVisibility = if (dark) 0 else View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
     }
