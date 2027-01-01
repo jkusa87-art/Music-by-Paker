@@ -185,6 +185,8 @@ class MainActivity : Activity() {
             if (!url.startsWith("https://github.com/jkusa87-art/") && !url.startsWith("https://pakersoft.com/")) return
             runOnUiThread { try { startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))) } catch (e: android.content.ActivityNotFoundException) { } }
         }
+        /** Kopia list i ulubionych dla programu Całe Twoje Wideo i Muzyka. */
+        @JavascriptInterface fun keep(page: String) = Przenies.keep(applicationContext, page)
         @JavascriptInterface fun version(): String = packageManager.getPackageInfo(packageName, 0).versionName ?: ""
         @JavascriptInterface fun allowed() = Library.allowed(this@MainActivity)
         @JavascriptInterface fun load() = this@MainActivity.load()

@@ -1,21 +1,5 @@
-## Cała Twoja Muzyka by Paker 0.7.2
+## Cała Twoja Muzyka by Paker 0.7.3
 
-Program czyta teraz opisy plików (tytuł, wykonawca, album, okładka, słowa) własnym kodem i robi to dokładniej:
+Przygotowanie do połączenia z filmami w jeden program „Całe Twoje Wideo i Muzyka by Paker”. Na Androidzie ta wersja udostępnia mu Twoje listy, ulubione i ustawienia, żeby przeszły same. Wystarczy raz ją otworzyć. Dane zostają na urządzeniu, a odczyta je tylko program Paker z tym samym podpisem. Poza tym wszystko działa jak dotąd.
 
-- pliki OGG, Opus, AAC i część MP3 pokazują długość utworu, wcześniej bywało tam zero,
-- nazwy z ukośnikiem, na przykład AC/DC, nie są już ucinane,
-- polskie litery w plikach WAV czytają się poprawnie,
-- jakość dźwięku podawana jest także dla plików, przy których jej brakowało,
-- uszkodzony opis nie kasuje już wszystkich informacji o utworze.
-
-Po aktualizacji program raz wczyta bibliotekę od nowa. Ulubione i listy zostają.
-
-The program now reads file details (title, artist, album, cover, lyrics) with its own code, and does it more accurately:
-
-- OGG, Opus, AAC and some MP3 files now show their length, which used to be zero,
-- names with a slash, such as AC/DC, are no longer cut off,
-- accented letters in WAV files are read correctly,
-- audio quality is also shown for files where it was missing,
-- a damaged tag no longer wipes all details of a track.
-
-After the update the program reads your library again once. Favourites and playlists stay.
+Getting ready to join with videos in one app, “All Your Video and Music by Paker”. On Android this version shares your playlists, favourites and settings with it, so they move over by themselves. Just open it once. The data stays on your device and can only be read by a Paker app with the same signature. Everything else works as before.

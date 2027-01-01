@@ -43,6 +43,11 @@ for n in $(seq 1 10); do sleep 2; adb shell dumpsys media_session > /tmp/ms.txt;
 adb shell dumpsys media_session | grep -A14 "$pkg" | grep -Eq 'state=(PlaybackState \{state=)?(PLAYING|3)' || { grep -A14 "$pkg" /tmp/ms.txt; echo 'Nie gra w tle'; exit 1; }
 adb shell am start -W -n "$pkg/.MainActivity" >/dev/null; sleep 4; dump; spot '(Drugi|Pierwszy) utwor' >/dev/null
 adb logcat -d -b crash > /tmp/c.log; if grep -Fq "Process: $pkg" /tmp/c.log; then cat /tmp/c.log; exit 1; fi
+# dane dla programu Całe Twoje Wideo i Muzyka: zapisane po wyjściu z okna, a obcy program ich nie odczyta
+adb shell input keyevent HOME; sleep 3; adb shell content read --uri "content://$pkg.przenies/dane" > /tmp/obcy.txt 2>&1 || true
+grep -q 'mu-' /tmp/obcy.txt && { echo 'Obcy program odczytał dane'; exit 1; }; grep -qi 'SecurityException\|Not allowed' /tmp/obcy.txt || { cat /tmp/obcy.txt; echo 'Brak odmowy'; exit 1; }
+adb root >/dev/null 2>&1; sleep 3; adb wait-for-device; adb shell cat "/data/data/$pkg/files/przenies.json" > /tmp/dane.json; python3 -I -c 'import json; d = json.load(open("/tmp/dane.json")); assert any(k.startswith("mu-") for k in d["page"]), d; print("Dane do przeniesienia:", sorted(d["page"]))'
+adb shell am start -W -n "$pkg/.MainActivity" >/dev/null; sleep 3
 # Audius: utwór z internetu w tym samym odtwarzaczu, także w tle (gdy serwer nie odpowiada, to tylko informacja)
 if curl -sf -m 20 'https://api.audius.co/v1/tracks/trending?limit=1&app_name=PakerMusic' -o /dev/null; then
   tap '^Audius'; sleep 12; look audius; adb logcat -c; at 330 333 # muzyka gra i pasek się rusza, więc uiautomator bywa zajęty

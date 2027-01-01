@@ -61,6 +61,8 @@
     }
     const audio = new Remote(); let tracks = [];
     setInterval(() => { if (!audio.paused && !document.hidden) audio.dispatchEvent(new Event('timeupdate')); }, 500);
+    /* kopia list i ulubionych dla programu Całe Twoje Wideo i Muzyka: po starcie i przy każdym wyjściu z okna */
+    if (N.keep) { const keep = () => { try { N.keep(JSON.stringify(Object.fromEntries(Object.entries(localStorage).filter(([k]) => k.startsWith('mu-'))))); } catch { /* bez pamięci */ } }; setTimeout(keep, 3000); document.addEventListener('visibilitychange', () => { if (document.hidden) keep(); }); }
     window.pakerNative = (n, v) => { if (n === 'lib') tracks = v.tracks; emit(n, v); };
     window.paker = { ...base, kind: 'android', audio, coverUrl: c => 'cover/' + c,
       remote: { net: l => N.net(JSON.stringify(l.map(t => ({ id: t.id, title: t.title, artist: t.artist, cover: t.cover })))), play: (ids, i, r) => N.play(JSON.stringify(ids), i, r), queue: (ids, i) => N.queue(JSON.stringify(ids), i), repeat: r => N.repeat(r), eq: g => N.eq(JSON.stringify(g)), fx: x => N.fx(x.rate, x.keep, x.hall, x.night), plays: () => { try { return JSON.parse(N.plays()); } catch { return {}; } }, sleep: m => N.sleep(m), state: () => N.state() },
