@@ -43,12 +43,34 @@ for n in $(seq 1 10); do sleep 2; adb shell dumpsys media_session > /tmp/ms.txt;
 adb shell dumpsys media_session | grep -A14 "$pkg" | grep -Eq 'state=(PlaybackState \{state=)?(PLAYING|3)' || { grep -A14 "$pkg" /tmp/ms.txt; echo 'Nie gra w tle'; exit 1; }
 adb shell am start -W -n "$pkg/.MainActivity" >/dev/null; sleep 4; dump; spot '(Drugi|Pierwszy) utwor' >/dev/null
 adb logcat -d -b crash > /tmp/c.log; if grep -Fq "Process: $pkg" /tmp/c.log; then cat /tmp/c.log; exit 1; fi
+# ekran gaśnie na 40 s; odtwarzacz ma w tym czasie grać dalej
+zgaszony() {
+  adb shell input keyevent KEYCODE_SLEEP; sleep 40; adb shell dumpsys power | grep -m1 -E 'mWakefulness=' || true
+  adb shell dumpsys audio > /tmp/au.txt; adb shell dumpsys media_session | grep -A14 "$pkg" > /tmp/ms.txt || true
+  adb shell input keyevent KEYCODE_WAKEUP; adb shell input keyevent 82; sleep 2
+  grep -Eq 'state=(PlaybackState \{state=)?(PLAYING|3)' /tmp/ms.txt && grep -E 'AudioPlaybackConfiguration.*state:started' /tmp/au.txt | grep -vq SONIFICATION || { cat /tmp/ms.txt; echo "$1: cisza przy zgaszonym ekranie"; exit 1; }
+}
 # Audius: utwór z internetu w tym samym odtwarzaczu, także w tle (gdy serwer nie odpowiada, to tylko informacja)
 if curl -sf -m 20 'https://api.audius.co/v1/tracks/trending?limit=1&app_name=PakerMusic' -o /dev/null; then
   tap '^Audius'; sleep 12; look audius; adb logcat -c; at 330 333 # muzyka gra i pasek się rusza, więc uiautomator bywa zajęty
   for n in $(seq 1 15); do sleep 2; log; grep -q 'Playing x' /tmp/m.log && break; done; cat /tmp/m.log; grep -q 'Playing x' /tmp/m.log || { look audius_blad; why; exit 1; }
   adb shell input keyevent HOME; sleep 6; adb shell dumpsys media_session | grep -A14 "$pkg" > /tmp/ms.txt; grep -E 'state=|description=' /tmp/ms.txt | head -4
   grep -Eq 'state=(PlaybackState \{state=)?(PLAYING|3)' /tmp/ms.txt || { echo 'Audius nie gra w tle'; exit 1; }; grep -q 'description=null' /tmp/ms.txt && { echo 'Audius: brak tytułu w powiadomieniu'; exit 1; }
-  adb logcat -d -b crash > /tmp/c.log; if grep -Fq "Process: $pkg" /tmp/c.log; then cat /tmp/c.log; exit 1; fi; echo 'Audius gra, także w tle'
+  adb logcat -d -b crash > /tmp/c.log; if grep -Fq "Process: $pkg" /tmp/c.log; then cat /tmp/c.log; exit 1; fi; zgaszony Audius; echo 'Audius gra, także w tle i przy zgaszonym ekranie'
 else echo '::warning::Audius nie odpowiada'; fi
+# Podcasty: prawdziwy odcinek z katalogu na pakersoft.com (dopóki katalogu nie ma, to tylko informacja)
+if curl -sfL -m 30 https://pakersoft.com/podcasty/en.json -o /tmp/en.json; then
+  # początek nazwy podcastu i odcinka bez znaków, które w zrzucie ekranu są zapisane inaczej
+  python3 -I -c '
+import json, re
+for p in json.load(open("/tmp/en.json", encoding="utf-8"))["p"][:4]:
+    a, b = (re.match(r"[A-Za-z0-9 ]{4,}", x) for x in (p["t"], p["e"][0]["t"]))
+    if a and b: print(a.group(0).rstrip()); print(b.group(0).rstrip()); break' > /tmp/pod.txt
+  show=$(sed -n 1p /tmp/pod.txt); ep=$(sed -n 2p /tmp/pod.txt); [[ -n "$show" && -n "$ep" ]] || { echo 'Brak podcastu do testu'; exit 1; }
+  adb shell input keyevent KEYCODE_MEDIA_PAUSE; sleep 2; adb shell am start -W -n "$pkg/.MainActivity" >/dev/null; sleep 4
+  tap '^Podcasts'; sleep 8; look podcasty; adb logcat -c; tap "^$show"; sleep 3; look odcinki; tap "^$ep"
+  for n in $(seq 1 20); do sleep 2; log; grep -q 'Playing p' /tmp/m.log && break; done; cat /tmp/m.log; grep -q 'Playing p' /tmp/m.log || { look podcast_blad; why; exit 1; }
+  adb shell input keyevent HOME; sleep 4; zgaszony Podcast
+  adb logcat -d -b crash > /tmp/c.log; if grep -Fq "Process: $pkg" /tmp/c.log; then cat /tmp/c.log; exit 1; fi; echo 'Podcast gra, także w tle i przy zgaszonym ekranie'
+else echo '::warning::Brak katalogu podcastów na pakersoft.com, prawdziwych odcinków nie sprawdzono'; fi
 echo "Muzyka z telefonu gra, także w tle ($first → następny)"
