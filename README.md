@@ -111,5 +111,5 @@ Podpis VMP musi powstać **po** podpisie Authenticode i **przed** zbudowaniem in
     npm run dist:win && node installer/generate-uninstall.js && makensis installer/music.nsi
 
 Licencja: GNU GPL v3. Nazwy serwisów są znakami towarowymi ich właścicieli.
-Biblioteki: Electron for Content Security (MIT), music-metadata (MIT).
+[Składniki](NOTICE.md)
 Program trzyma się [standardu programów Paker](https://pakersoft.com/STANDARD.md).
