@@ -380,7 +380,7 @@
 
   /* instrukcja „Jak to działa” (wspólna: pakersoft.com/pomoc) */
   function howDlg() {
-    const t = T('Jak to działa'), g = { svc: 0, lst: 2, fav: 2 }[tab] ?? 1;
+    const t = T('Jak to działa'), g = { svc: 0, lst: 2, fav: 2, net: 4 }[tab] ?? 1;
     dialog(t, navigator.onLine ? `<iframe class="how" title="${esc(t)}" src="https://pakersoft.com/pomoc/?app=music&amp;embed=1&amp;g=${g}&amp;lang=${lang}&amp;theme=${document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'}"></iframe>` : `<p class="dtext">${esc(T('Do obejrzenia instrukcji potrzebny jest internet.'))}</p>`);
     if (navigator.onLine) $('#dlg .box').classList.add('howbox');
   }
