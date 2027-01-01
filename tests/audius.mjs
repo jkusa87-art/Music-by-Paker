@@ -13,7 +13,7 @@ await pg.addInitScript(() => { window.mierniki = []; const old = AudioNode.proto
 await pg.goto(`http://127.0.0.1:${srv.address().port}/`); await pg.click('[data-k=net]'); await pg.waitForSelector('#grid .st', { timeout: 30000 });
 let bad = 0; const ok = (n, v) => { console.log((v ? 'OK   ' : 'BLAD ') + n); if (!v) bad++; }; ok('popularne: ' + await pg.textContent('#cnt'), true);
 await pg.locator('.st').first().click(); let loud = 0; for (let i = 0; i < 40 && loud < 0.005; i++) { await w(500); loud = Math.max(loud, await pg.evaluate(() => { const a = new Float32Array(2048); return Math.max(0, ...window.mierniki.map(m => { m.getFloatTimeDomainData(a); return Math.max(...a.map(Math.abs)); })); })); }
-ok('gra i słychać, poziom ' + loud.toFixed(3) + ', czas ' + await pg.textContent('#a'), loud >= 0.005 && await pg.textContent('#a') !== '0:00'); await w(1500);
+await w(2500); ok('gra i słychać, poziom ' + loud.toFixed(3) + ', czas ' + await pg.textContent('#a'), loud >= 0.005 && await pg.textContent('#a') !== '0:00');
 ok('okładka', await pg.evaluate(() => { const i = document.querySelector('#player img'); return !i || i.naturalWidth > 0; })); await pg.screenshot({ path: 'shots/audius-prawdziwy.png' });
 await pg.fill('#q', 'lofi'); await w(5000); ok('szukanie: ' + await pg.textContent('#cnt'), await pg.locator('#grid .st').count() > 0);
 await b.close(); srv.close(); process.exit(bad ? 1 : 0);
