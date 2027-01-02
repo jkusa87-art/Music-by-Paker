@@ -1,5 +1,11 @@
-## Cała Twoja Muzyka by Paker 0.7.3
+## Cała Twoja Muzyka by Paker 0.7.4
 
-Przygotowanie do połączenia z filmami w jeden program „Całe Twoje Wideo i Muzyka by Paker”. Na Androidzie ta wersja udostępnia mu Twoje listy, ulubione i ustawienia, żeby przeszły same. Wystarczy raz ją otworzyć. Dane zostają na urządzeniu, a odczyta je tylko program Paker z tym samym podpisem. Poza tym wszystko działa jak dotąd.
+Ten program jest teraz częścią programu **Całe Twoje Wideo i Muzyka by Paker**: https://pakersoft.com/programy/cale-twoje-wideo/. Osobno nie będzie już rozwijany.
 
-Getting ready to join with videos in one app, “All Your Video and Music by Paker”. On Android this version shares your playlists, favourites and settings with it, so they move over by themselves. Just open it once. The data stays on your device and can only be read by a Paker app with the same signature. Everything else works as before.
+Przy starcie zobaczysz krótką informację z przyciskiem do nowego programu (najwyżej raz na tydzień, a na stałe w „O programie”). Listy i ulubione przejdą same, gdy pierwszy raz otworzysz tam „Muzyka”. Ten program odinstaluj dopiero potem. Na komputerze zamknij go, zanim otworzysz nowy; w serwisach trzeba zalogować się jeszcze raz.
+
+## All Your Music by Paker 0.7.4
+
+This app is now part of **All Your Video and Music by Paker**: https://pakersoft.com/programy/cale-twoje-wideo/. It is no longer developed separately.
+
+At start you will see a short notice with a button to the new app (at most once a week, and always in “About”). Your playlists and favourites move over by themselves the first time you open “Music” there. Uninstall this app only after that. On a computer, close it before you open the new one; you need to sign in to the services again.

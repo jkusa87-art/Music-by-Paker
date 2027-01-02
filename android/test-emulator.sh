@@ -26,6 +26,7 @@ read -r W H < <(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1 | tr 'x' '
 at() { adb shell input tap $((W * $1 / 1000)) $((H * $2 / 1000)); } # YouTube Music ciągle się rusza, więc uiautomator nie odczyta wtedy ekranu
 plays() { adb shell dumpsys audio | grep -E "AudioPlaybackConfiguration.*state:started" | grep -v SONIFICATION | tail -2 || true; }
 # na start YouTube Music w oknie programu: gra bez konta (tylko informacja, bo zależy od serwera Google)
+tap '^Get the new app'; adb shell dumpsys activity activities > /tmp/act.txt; sleep 4; adb shell am start -W -n "$pkg/.MainActivity" >/dev/null # informacja o połączeniu programów; przycisk otwiera stronę nowego
 sleep 25; look start; at 451 854; sleep 12; look granie; echo "INFO gra bez logowania: $(plays)"
 adb shell input keyevent HOME; sleep 8; echo "INFO po wyjściu z programu: $(plays)"; adb shell am start -W -n "$pkg/.MainActivity" >/dev/null; sleep 4
 if adb logcat -d -b crash | grep -Fq "Process: $pkg"; then why; exit 1; fi

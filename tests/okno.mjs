@@ -8,6 +8,7 @@ const app = await _electron.launch({ executablePath: path.resolve(exe), args: [.
 let bad = 0; const ok = (n, v) => { console.log((v ? 'OK   ' : 'BLAD ') + n); if (!v) bad++; };
 const c = app.context(), find = async h => { for (let i = 0; i < 40; i++) { const x = c.pages().find(y => y.url().includes(h)); if (x) return x; await w(250); } }; const pg = await find('paker-app');
 const y = await find('music.youtube.com'); ok('na start otwiera się YouTube Music', !!y); await w(1500);
+await pg.locator('#dlg .box.joined').waitFor({ timeout: 10000 }); await pg.click('#dlg .rowb [data-a=close]'); await w(500);
 const vis = async x => await app.evaluate(({ BrowserWindow }, h) => BrowserWindow.getAllWindows()[0].contentView.children.some(v => v.webContents && v.webContents.getURL().includes(h) && v.getVisible()), new URL(x.url()).host) ? 'visible' : 'hidden', size = x => x.evaluate(() => [innerWidth, innerHeight]);
 const area = await pg.evaluate(() => { const r = document.querySelector('#svcArea').getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; });
 ok('strona wypełnia swoje miejsce ' + area, String(await size(y)) === String(area) && area[1] > 450); ok('strona jest widoczna', await vis(y) === 'visible'); ok('pusty odtwarzacz schowany', await pg.locator('#player').isHidden());
@@ -19,5 +20,5 @@ await pg.click('[data-k=trk]'); await w(500); ok('w innej zakładce schowana, al
 await pg.click('[data-k=svc]'); await pg.click('.sc[data-id=deezer]'); const z = await find('deezer.com'); await w(800); ok('drugi serwis zamiast pierwszego', await vis(z) === 'visible' && await vis(y) === 'hidden');
 down = true; await pg.click('.sc[data-id=bandcamp]'); await w(2500); ok('błąd z przyciskiem ponowienia', await pg.locator('#svcArea [data-a=sre]').isVisible()); await pg.screenshot({ path: 'shots/okno-blad.png' });
 down = false; await pg.click('#svcArea [data-a=sre]'); await w(2500); const q = c.pages().find(x => x.url().includes('bandcamp')); ok('ponowienie działa', !!q && await vis(q) === 'visible');
-await pg.reload(); const s = await find('soundcloud.com'); ok('wybrany serwis na start', !!s);
+await pg.reload(); const s = await find('soundcloud.com'); ok('wybrany serwis na start', !!s); await w(1500); ok('informacja o połączeniu nie wraca od razu', await pg.locator('#dlg').isHidden());
 await app.close().catch(() => {}); srv.close(); console.log(bad ? 'NIEUDANE: ' + bad : 'Serwisy w oknie: OK'); process.exit(bad ? 1 : 0);

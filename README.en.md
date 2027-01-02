@@ -14,7 +14,7 @@
 
 # All Your Music by Paker
 
-> **This app is now part of [All Your Video and Music by Paker](https://pakersoft.com/?app=video).** It is no longer developed separately. Playlists and favourites move over by themselves: on Android update this app to 0.7.3 and open it once, on a computer close it, then open “Music” in the new app.
+> **This app is now part of [All Your Video and Music by Paker](https://pakersoft.com/?app=video).** It is no longer developed separately. Playlists and favourites move over by themselves: on Android update this app to 0.7.4 and open it once, on a computer close it, then open “Music” in the new app.
 
 **Spotify, YouTube Music, TIDAL and your own files in one app.**
 

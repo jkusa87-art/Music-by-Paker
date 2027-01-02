@@ -376,7 +376,14 @@
       el.onchange = e => { const k = e.target.dataset.pset; if (k === 'st') { begin = e.target.value; store.set('start', begin); } else if (k === 'ad') P.setAdblock(e.target.checked); else if (k === 'tr') P.setTray(e.target.checked); };
     } };
   }
-  function aboutDlg() { dialog(T('O programie'), `<div class="about"><img class="anim big" src="icon-anim.webp" alt=""><h2>${esc(NAME)}</h2><p>${esc(T('Wersja {v}', { v: info.version }))} · <a href="https://pakersoft.com/" target="_blank" rel="noopener">pakersoft.com</a> · GNU GPL v3</p><p class="src">${esc(T('Nazwy i ikony serwisów są znakami towarowymi ich właścicieli.'))}</p></div>`); }
+  /* 0.7.4: program jest częścią Całe Twoje Wideo i Muzyka; przypomnienie przy starcie najwyżej raz na tydzień, a stale w „O programie” */
+  const NEXT = {"pl": "Całe Twoje Wideo i Muzyka by Paker", "en": "All Your Video and Music by Paker", "de": "Ihre ganzen Videos und Musik by Paker", "fr": "Toutes vos vidéos et votre musique by Paker", "es": "Todos tus vídeos y música by Paker", "it": "Tutti i tuoi video e musica by Paker", "pt": "Todos os seus vídeos e música by Paker", "nl": "Al uw video’s en muziek by Paker", "cs": "Všechna vaše videa a hudba by Paker", "sk": "Všetky vaše videá a hudba by Paker", "uk": "Усі ваші відео та музика by Paker", "ru": "Все ваши видео и музыка by Paker", "tr": "Tüm Videolarınız ve Müziğiniz by Paker", "zh": "您的全部视频和音乐 by Paker"};
+  function joinedDlg() {
+    store.set('joined', Date.now());
+    dialog(T('Filmy i muzyka w jednym programie'), `<p class="dtext">${esc(T('Ten program jest teraz częścią programu {s}. Osobno nie będzie już rozwijany.', { s: NEXT[lang] || NEXT.en }))}</p><p class="dtext">${esc(T('Listy i ulubione przejdą same, gdy pierwszy raz otworzysz tam „Muzyka”. Ten program odinstaluj dopiero potem.'))}</p>${P.kind === 'android' ? '' : `<p class="dtext">${esc(T('Zanim otworzysz nowy program, zamknij ten. W serwisach trzeba zalogować się jeszcze raz.'))}</p>`}<div class="rowb"><button type="button" class="btn" data-a="next74">${esc(T('Pobierz nowy program'))}</button><button type="button" class="btn off" data-a="close">${esc(T('Później'))}</button></div>`, 'joined');
+    $('#dlg [data-a=next74]').focus();
+  }
+  function aboutDlg() { dialog(T('O programie'), `<div class="about"><img class="anim big" src="icon-anim.webp" alt=""><h2>${esc(NAME)}</h2><p>${esc(T('Wersja {v}', { v: info.version }))} · <a href="https://pakersoft.com/" target="_blank" rel="noopener">pakersoft.com</a> · GNU GPL v3</p>${P.kind === 'web' ? '' : `<p><button type="button" class="btn off" data-a="joined">${esc(T('Filmy i muzyka w jednym programie'))}</button></p>`}<p class="src">${esc(T('Nazwy i ikony serwisów są znakami towarowymi ich właścicieli.'))}</p></div>`); }
 
   /* instrukcja „Jak to działa” (wspólna: pakersoft.com/pomoc) */
   function howDlg() {
@@ -389,6 +396,7 @@
   let pend = null; const refocus = (a, k) => { const b = $(`.que [data-a=${a}][data-k="${k}"]:not(:disabled)`) || $(`.que [data-a=qgo][data-k="${k}"]`) || $('#dlg button'); if (b) b.focus(); };
   const act = {
     tab: d => { tab = d.k; store.set('tab', tab); sub = null; page = 0; q = ''; if (tab === 'net') netLoad(); render(); }, back: () => { sub = null; page = 0; q = ''; render(); }, pg: d => { page += +d.d; render(); },
+    joined: joinedDlg, next74: () => { P.openUrl('https://pakersoft.com/programy/cale-twoje-wideo/'); close(); },
     nre: () => { found.st = ''; render(); }, nsite: d => P.openUrl((byId.get(d.id) || {}).page || 'https://audius.co/'),
     svc: d => openSvc(d.id), sback: () => P.svcNav('back'), sre: () => { site.failed = false; P.svcNav('reload'); services(); }, sout: () => { P.svcNav('browser'); }, alt: d => P.openService(d.id, d.h), about: aboutDlg, how: howDlg, close, folders: foldersDlg, eq: eqDlg, sleep: sleepDlg,
     wipe: async d => { const n = SV.find(s => s[0] === d.id)[1]; if (confirm(T('Usunąć z programu dane logowania: {s}?', { s: n })) && await P.clearService(d.id)) { if (now === d.id) { now = ''; site = {}; services(); } toast(T('Usunięto dane logowania: {s}', { s: n })); } },
@@ -444,7 +452,7 @@
   document.addEventListener('error', e => { if (e.target.tagName === 'IMG' && e.target.closest('.logo')) { const sv = e.target.closest('[data-a=svc]'), alt = P.iconAlt && sv && P.iconAlt(sv.dataset.id); if (alt && e.target.src !== alt) { e.target.src = alt; return; } e.target.closest('.logo').classList.remove('img'); e.target.remove(); } }, true);
   index(); if (R && net.size) R.net([...net.values()]);
   frame(); player(); render();
-  P.info().then(i => { info = i; ownSettings(); render(); if (P.svcPlace && begin !== 'mine' && i.services[begin] === 'app') openSvc(begin); }); P.lib().then(l => { setLib(l); if (R) { fxApply(); R.state(); } });
+  P.info().then(i => { info = i; ownSettings(); render(); if (P.svcPlace && begin !== 'mine' && i.services[begin] === 'app') openSvc(begin); if (P.kind !== 'web' && Date.now() - store.get('joined', 0) > 6048e5 && $('#dlg').hidden) joinedDlg(); }); P.lib().then(l => { setLib(l); if (R) { fxApply(); R.state(); } });
   // Stan DRM jest znany dopiero po przygotowaniu Widevine, więc serwisy odświeżają się także po powrocie do okna.
   addEventListener('focus', () => P.info().then(i => { if (JSON.stringify(i) !== JSON.stringify(info)) { info = i; if (tab === 'svc') services(); } }));
 })();

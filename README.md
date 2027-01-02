@@ -14,7 +14,7 @@
 
 # Cała Twoja Muzyka by Paker
 
-> **Ten program jest teraz częścią [Całe Twoje Wideo i Muzyka by Paker](https://pakersoft.com/?app=video).** Osobno nie będzie już rozwijany. Listy i ulubione przejdą same: na Androidzie zaktualizuj ten program do 0.7.3 i raz go otwórz, na komputerze go zamknij, a potem wejdź w nowym programie w „Muzyka”.
+> **Ten program jest teraz częścią [Całe Twoje Wideo i Muzyka by Paker](https://pakersoft.com/?app=video).** Osobno nie będzie już rozwijany. Listy i ulubione przejdą same: na Androidzie zaktualizuj ten program do 0.7.4 i raz go otwórz, na komputerze go zamknij, a potem wejdź w nowym programie w „Muzyka”.
 
 **Spotify, YouTube Music, TIDAL i muzyka z dysku w jednym programie.**
 

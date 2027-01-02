@@ -6,7 +6,7 @@ const p = spawn(exe, ['--remote-debugging-port=9333', '--user-data-dir=' + ud, .
 let bad = 0; const ok = (n, v) => { console.log((v ? 'OK   ' : 'BLAD ') + n); if (!v) bad++; }, info = (n, v) => console.log('INFO ' + n + ': ' + JSON.stringify(v));
 let b; for (let i = 0; i < 40 && !b; i++) { await w(1000); b = await chromium.connectOverCDP('http://127.0.0.1:9333').catch(() => null); }
 const c = b.contexts()[0]; let pg; for (let i = 0; i < 20 && !pg; i++) { pg = c.pages().find(x => x.url().startsWith('paker-app')); await w(500); }
-await w(3000); await pg.click('[data-k=trk]'); await w(800);
+await w(3000); ok('informacja o połączeniu programów', await pg.locator('#dlg .box.joined [data-a=next74]').isVisible()); await pg.screenshot({ path: 'shots/polaczenie.png' }); await pg.click('#dlg .rowb [data-a=close]'); await pg.click('[data-k=trk]'); await w(800);
 ok('biblioteka', +(await pg.textContent('#cnt')) === 4);
 for (let i = 0; i < 4; i++) { await pg.locator('.st').nth(i).click(); await w(2500); const t = await pg.evaluate(() => [document.querySelector('.now b').textContent, document.querySelector('#a').textContent, document.querySelector('#toast').hidden]); ok('odtwarzanie ' + t, t[1] !== '0:00' && t[2]); }
 await pg.screenshot({ path: 'shots/utwory.png' });
