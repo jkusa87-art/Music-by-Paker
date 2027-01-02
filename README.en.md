@@ -14,6 +14,8 @@
 
 # All Your Music by Paker
 
+> **This app is now part of [All Your Video and Music by Paker](https://pakersoft.com/?app=video).** It is no longer developed separately. Playlists and favourites move over by themselves: on Android update this app to 0.7.3 and open it once, on a computer close it, then open “Music” in the new app.
+
 **Spotify, YouTube Music, TIDAL and your own files in one app.**
 
 YouTube Music, Spotify, TIDAL, Deezer, SoundCloud, Apple Music, Amazon Music, Qobuz, Bandcamp. The program opens on YouTube Music and plays without signing in, with the other services close at hand. There is also a player for your own files, with albums, artists and an equaliser. You sign in on the service’s own page. The program does not read your password.
